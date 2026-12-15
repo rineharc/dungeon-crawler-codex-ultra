@@ -4,6 +4,12 @@ namespace Starfall
 {
     public static partial class Art
     {
+        // The original prop was baked diagonally in the old character mesh.
+        // Match its local axis to the knuckle line of the imported hand once.
+        internal static Quaternion VigilGrip(Quaternion bindFrame) =>
+            bindFrame * Quaternion.AngleAxis(-12,Vector3.up) * Quaternion.AngleAxis(-32,Vector3.forward) *
+            Quaternion.FromToRotation(new Vector3(.232f,-1.289f,.36f),Vector3.forward);
+
         /// <summary>
         /// Attach the Vigil props to hand sockets. Their local axes match the
         /// original Warrior's bind pose (+Z forward, +Y up). Either socket may
@@ -18,7 +24,7 @@ namespace Starfall
             {
                 var sword = new Carving(true);
                 var shield = new Carving(true);
-                Vigil.Sword(sword);
+                Vigil.Sword(sword,gripScale:.63f);
                 Vigil.KiteShield(shield);
 
                 // Use Sword's hand point and Limbs' left palm. The shield's

@@ -10,7 +10,7 @@ Each view is a separate 1024 × 1024 JPEG. The filenames match the view labels r
 
 ## Local motion study
 
-![Dash from the front and side in Unity](../../gallery/sunfall/warrior-rig.png)
+![Revised running pose from the front and side in Unity](../../gallery/sunfall/warrior-rig.png)
 
 Open [WarriorStudy.unity](../../../Assets/Characters/CinderVigil/WarriorStudy.unity) and press Play. Two instances of [Warrior.prefab](../../../Assets/Characters/CinderVigil/Warrior.prefab) show the same motion from different angles. On Linux, build and run this scene on its own from the repository root.
 
@@ -19,12 +19,14 @@ bash tools/unity.sh warrior
 ./Builds/Warrior/Linux/Warrior.x86_64 -noaudio
 ```
 
-Space toggles pause. Right Arrow pauses and advances one frame at 30 fps. Hold Left Shift for quarter speed. Escape closes the standalone preview. The 16-second loop shows idle, walk, run, dash, a slower second dash, stopping, Cleave, Aegis and a hit reaction. The movement stays in place to make foot contact easy to compare. The real game still uses the original Warrior.
+Press **1** to loop the walk or **2** to loop the run with both cameras fixed. Press **0** to restart the full 16-second sequence. It shows idle, walk, run, dash, a slower second dash, stopping, Cleave, Aegis and a hit reaction. The character stays in place to make foot contact easy to compare. The main game still uses the original Warrior.
+
+Space toggles pause. Right Arrow pauses and advances 1/30 of a second. Hold Left Shift for quarter speed. Escape closes the standalone preview.
 
 ## Model and motion sources
 
 Tripo generated the body and Humanoid rig from the four views. The cleaned [FBX](../../../Assets/Characters/CinderVigil/CinderVigilWarrior.fbx) has 67 bones and 43,666 triangles after triangulation. The mesh cleanup removed one stray triangle behind the scarf and aligned forward to local +Z. The Unity import scales the character to 1.88 metres. The URP material uses 2048 × 2048 base color, normal and metallic/smoothness textures. Red stores metallic and alpha stores inverted roughness.
 
-[WarriorMotion.cs](../../../Assets/Race/Art/WarriorMotion.cs) poses the skeleton locally. It solves elbows and knees with two fixed-length segments per limb, uses the boot shape to lift the ankle as the foot rolls, and drives the existing [equipment](../../../Assets/Race/Art/VigilEquipment.cs) from wrist positions. [WarriorStudy.cs](../../../Assets/Characters/CinderVigil/WarriorStudy.cs) supplies the timeline, camera and controls. Dash, Cleave and Aegis use the game durations.
+[WarriorMotion.cs](../../../Assets/Race/Art/WarriorMotion.cs) poses the skeleton locally. The walk and run each have curves for foot travel, sole clearance and boot rotation. The hips shift over the supporting foot during the walk and rise between landings during the run. The sword attaches to a socket on the right hand, with the [prop](../../../Assets/Race/Art/VigilEquipment.cs) fitted to the curled fingers. [WarriorStudy.cs](../../../Assets/Characters/CinderVigil/WarriorStudy.cs) supplies the timeline, camera and controls. Dash, Cleave and Aegis use the game durations.
 
 The prefab has a Humanoid avatar and no controller. It can be used separately with imported Humanoid clips later. The study temporarily disables the Animator on its own instances to pose the bones directly. To compare an imported clip, use a fresh prefab instance with an Animator Controller outside the study. No Tripo animation jobs were submitted. The FBX contains the rig and rest pose. The motion lives in the Unity project.

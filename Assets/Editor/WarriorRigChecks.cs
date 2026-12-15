@@ -100,7 +100,7 @@ public static class WarriorRigChecks
                 Debug.Log($"STARFALL {knee.name}: {moved} boot vertices followed, {still} stayed planted");
             }
             animator.enabled = true;
-            VerifyMotion(model.transform, animator, skin, baked);
+            VerifyMotion(model.transform, animator, skin, baked, rest);
             Debug.Log($"STARFALL WARRIOR RIG PASS: {skin.bones.Length} bones and {rest.Length} vertices");
         }
         finally
@@ -110,18 +110,57 @@ public static class WarriorRigChecks
         }
     }
 
-    static void VerifyMotion(Transform root, Animator animator, SkinnedMeshRenderer skin, Mesh baked)
+    // Count the actual touchdowns and flight time of each gait. Ankle
+    // height alone cannot distinguish a toe roll from a floating boot.
+    sealed class Contacts
+    {
+        int frames, airborne, leftLandings, rightLandings;
+        bool wasLeft, wasRight;
+
+        public void Record(float left, float right)
+        {
+            bool l = left < .012f, r = right < .012f;
+            if (!l && !r) airborne++;
+            if (frames > 0 && l && !wasLeft) leftLandings++;
+            if (frames > 0 && r && !wasRight) rightLandings++;
+            frames++;
+            wasLeft = l;
+            wasRight = r;
+        }
+
+        public void Verify(bool running)
+        {
+            float flight = airborne / (float)frames;
+            string gait = running ? "run" : "walk";
+            Debug.Log($"STARFALL Warrior {gait}: landings {leftLandings}/{rightLandings}, flight {flight:P0}");
+            Check(leftLandings >= 2 && rightLandings >= 2 && Math.Abs(leftLandings - rightLandings) <= 1,
+                "uneven " + gait);
+            Check(running ? flight > .15f && flight < .55f : flight < .05f, gait + " support");
+        }
+    }
+
+    static void VerifyMotion(Transform root, Animator animator, SkinnedMeshRenderer skin, Mesh baked, Vector3[] rest)
     {
         var motion = new WarriorMotion(root, animator, WarriorStudy.Height);
         var left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
         var right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
         var shield = root.Find("Left grip");
-        var blade = root.Find("Right grip");
+        var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+        var blade = hand.Find("Right grip");
         Check(shield && blade && shield.childCount == 1 && blade.childCount == 1, "grip sockets");
+        var grip = blade.localPosition;
+        var orientation = blade.localRotation;
+        Vector3 Finger(HumanBodyBones bone) => animator.GetBoneTransform(bone).position;
+        var knuckles = (Finger(HumanBodyBones.RightMiddleProximal) + Finger(HumanBodyBones.RightRingProximal)) / 2;
+        Check(Vector3.Distance(blade.position, knuckles) < .04f, "right grip outside palm");
+        var walk = new Contacts();
+        var run = new Contacts();
+        var soles = Enumerable.Range(0, rest.Length).Where(i => rest[i].y < .10f).ToArray();
         var start = root.position;
         const int rate = 30;
         float liftL = 0, liftR = 0, floor = 1, cleave = 0, guard = 0, dash = 0;
         WarriorStudy.Sample(motion, root, false, 0, 0);
+        Check(blade.TransformDirection(Vector3.down).y > .4f, "inverted idle carry");
         float idleShield = shield.position.y;
         float idleBlade = blade.position.y;
         float idleHip = animator.GetBoneTransform(HumanBodyBones.Hips).position.y;
@@ -133,7 +172,16 @@ public static class WarriorRigChecks
             Check(root.position == start, "root drift");
             Check(float.IsFinite((left.position + right.position + shield.position + blade.position).sqrMagnitude),
                 "invalid motion at frame " + i);
-            if (time > 2.2f && time < 4.8f)
+            Check(Vector3.Distance(grip, blade.localPosition) < .001f &&
+                Quaternion.Angle(orientation, blade.localRotation) < .1f, "sliding grip at frame " + i);
+            bool walking = time > 2.2f && time < 4.8f;
+            bool running = time > 5.6f && time < 8;
+            if (walking || running)
+            {
+                var separation = root.InverseTransformPoint(right.position).x - root.InverseTransformPoint(left.position).x;
+                Check(separation > .1f && separation < .26f, "stride width");
+            }
+            if (walking)
             {
                 liftL = Mathf.Max(liftL, left.position.y - right.position.y);
                 liftR = Mathf.Max(liftR, right.position.y - left.position.y);
@@ -142,15 +190,26 @@ public static class WarriorRigChecks
                 dash = Mathf.Max(dash, idleHip - animator.GetBoneTransform(HumanBodyBones.Hips).position.y);
             if (time > 10.4f && time < 12.6f) cleave = Mathf.Max(cleave, blade.position.y - idleBlade);
             if (time > 13 && time < 14.8f) guard = Mathf.Max(guard, shield.position.y - idleShield);
-            if (i % 5 == 0)
+            if (walking || running || i % 5 == 0)
             {
                 skin.BakeMesh(baked);
                 baked.GetVertices(vertices);
                 var matrix = skin.transform.localToWorldMatrix;
-                foreach (var p in vertices) floor = Mathf.Min(floor, matrix.MultiplyPoint3x4(p).y);
+                float lowL = float.PositiveInfinity, lowR = float.PositiveInfinity;
+                foreach (int index in soles)
+                {
+                    float y = matrix.MultiplyPoint3x4(vertices[index]).y;
+                    if (rest[index].x < 0) lowL = Mathf.Min(lowL, y);
+                    else lowR = Mathf.Min(lowR, y);
+                }
+                if (walking) walk.Record(lowL, lowR);
+                if (running) run.Record(lowL, lowR);
+                floor = Mathf.Min(floor, Mathf.Min(lowL, lowR));
             }
         }
         Debug.Log($"STARFALL WARRIOR MOTION: steps {liftL:F3}/{liftR:F3}, lowest {floor:F3}, dash {dash:F3}, Cleave {cleave:F3}, guard {guard:F3}");
+        walk.Verify(false);
+        run.Verify(true);
         Check(liftL > .08f && liftR > .08f && floor > -.02f && floor < .02f, "foot contact");
         Check(dash > .13f && cleave > .25f && guard > .12f, "ability poses");
     }

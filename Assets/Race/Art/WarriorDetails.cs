@@ -193,7 +193,7 @@ namespace Starfall
                 NorthStar(m,Point(.5f,.61f,-.158f),across*.226f,V(0,.30f,0),.027f);
             }
 
-            public static void Sword(Carving m)
+            public static void Sword(Carving m, float gripScale=1)
             {
                 var hand=V(.575f,1.326f,.169f);
                 var start=V(.604f,1.175f,.207f);
@@ -201,7 +201,7 @@ namespace Starfall
                 Vector3 Axis(float t) => Vector3.Lerp(start,tip,t);
                 Vector3 w=V(.976f,.192f,.117f);
                 Vector3 n=Vector3.Cross(tip-start,w).normalized;
-                m.Rod(Belt,start,hand+V(-.026f,.16f,-.046f),.039f,.035f,8);
+                m.Rod(Belt,start,hand+V(-.026f,.16f,-.046f),.039f*gripScale,.035f*gripScale,8);
                 Bead(m,Buckle,hand+V(-.026f,.158f,-.046f),.048f,.048f,.048f,0,8);
                 m.Rod(Buckle,start-w*.158f,start+w*.158f,.026f,.026f,7);
                 for(int s=-1;s<=1;s+=2)
