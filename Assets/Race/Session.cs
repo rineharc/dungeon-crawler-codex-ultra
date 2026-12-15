@@ -11,7 +11,7 @@ namespace Starfall
 {
     public sealed partial class StarfallGame
     {
-        enum Page { Home, Options, Seed, Name, Weekly, Scores, Loading, Intro, Count, Playing, Pause, Result }
+        enum Page { Home, Heroes, Options, Seed, Name, Weekly, Scores, Loading, Intro, Count, Playing, Pause, Result }
         enum Mode { Lesson, Random, Practice, Ranked }
         Page page;
         Mode mode;
@@ -45,6 +45,8 @@ namespace Starfall
             keys.Enable();
             EnhancedTouchSupport.Enable();
             touch=PlayerPrefs.GetInt("touch",Application.isMobilePlatform?1:0)==1;
+            string savedHero=PlayerPrefs.GetString("starfall.hero","");
+            selectedHero=Array.Find(Hero.All,h=>h.model==savedHero) ?? Hero.Mage;
             keyboard=Keyboard.current;
             if (keyboard!=null) keyboard.onTextInput+=TextEvent;
 #if STARFALL_QA
@@ -100,7 +102,7 @@ namespace Starfall
             tip=message;
             tipDuration=seconds;
         }
-        void NewMap(int? seed=null) => Begin(Dungeon.Generate(catalog,seed ??
+        void NewMap(int? seed=null) => PickHero(Dungeon.Generate(catalog,seed ??
             UnityEngine.Random.Range(1,int.MaxValue), Debug.LogWarning),Mode.Random);
 
         void Begin(Map m,Mode selected,bool intro=false)
@@ -121,10 +123,11 @@ namespace Starfall
         {
             yield return null;
             stage?.Dispose();
-            trial=new Trial(catalog,m);
+            trial=new Trial(catalog,m,selectedHero);
             stage=new Stage(view,trial);
             trial.effect=Effect;
-            bestKey="best."+m.rules+"."+((mode==Mode.Ranked || mode==Mode.Practice) ? weekly.hash : Dungeon.Hash(Dungeon.Json(m)));
+            string hash=(mode==Mode.Ranked || mode==Mode.Practice) ? weekly.hash : Dungeon.Hash(Dungeon.Json(m));
+            bestKey=trial.hero.BestKey(m.rules,hash);
             localBest=PlayerPrefs.GetInt(bestKey,0);
             yield return null; // The environment and all actors have rendered before the API clock starts.
             if (mode==Mode.Ranked)
@@ -151,7 +154,7 @@ namespace Starfall
             if (kind=="switch")
                 Say(trial.switches==trial.total ? "All seals broken   /   Return to the portal" :
                     $"Seal lit   /   {trial.switches} of {trial.total}");
-            if (kind=="upgrade") Say(trial.swift?"Windstep   /   Faster dash":trial.pierce?"Prism   /   Piercing bolts":"Vitality restored");
+            if (kind=="upgrade") Say(trial.swift?"Windstep   /   Faster dash":trial.pierce?"Prism   /   "+trial.hero.prism:"Vitality restored");
         }
 
         void End()
@@ -219,6 +222,10 @@ namespace Starfall
             {
                 case Page.Pause: Resume(); break;
                 case Page.Playing: case Page.Count: Pause(); break;
+                case Page.Heroes:
+                    pendingMap=null;
+                    Go(returnPage);
+                    break;
                 case Page.Name: case Page.Scores: Go(Page.Weekly); break;
                 case Page.Home: break;
                 default: Home(); break;
@@ -267,6 +274,9 @@ namespace Starfall
         }
         void Erase() { if (entry.Length>0) entry=entry.Substring(0,entry.Length-1); }
         bool Press(string name) => keys[name].WasPressedThisFrame();
+        bool MapOpen => page==Page.Playing && (showMap || keys["Map"].IsPressed());
+        // The gamepad south button confirms a card but dashes during practice.
+        bool SkipIntro => (Press("Accept") && !Press("Dash")) || Press("Use");
 
         void Update()
         {
@@ -301,7 +311,7 @@ namespace Starfall
             bool choice=live && trial.offer>=0;
             if (choice && Press("Swift")) { trial.Choose(true); return; }
             if (choice && Press("Pierce")) { trial.Choose(false); return; }
-            if (page==Page.Intro && Press("Accept")) { Begin(trial.map,Mode.Lesson); return; }
+            if (page==Page.Intro && SkipIntro) { Begin(trial.map,Mode.Lesson); return; }
             if (choice) trial.ms=(int)timer.ElapsedMilliseconds;
             if (Navigate(!live || choice)) return;
             if (!live || choice) return;
@@ -322,7 +332,7 @@ namespace Starfall
                 float step=Mathf.Min(remaining,1/60f);
                 trial.Step(step,elapsed,input);
                 remaining-=step;
-                input.dash=input.use=false;
+                input.dash=input.use=input.skill=false;
             }
             if (page==Page.Intro)
             {
@@ -339,7 +349,7 @@ namespace Starfall
         Command ReadCommand()
         {
             var cmd=new Command { move=keys["Move"].ReadValue<Vector2>(),aim=keys["Aim"].ReadValue<Vector2>(),
-                fire=keys["Fire"].IsPressed(), dash=Press("Dash"), use=Press("Use") };
+                fire=keys["Fire"].IsPressed(), dash=Press("Dash"), use=Press("Use"), skill=Press("Skill") };
             if (cmd.aim.sqrMagnitude>.1f) cmd.fire=true;
             if (Mouse.current!=null && Mouse.current.leftButton.isPressed && Touch.activeTouches.Count==0)
             {
@@ -352,6 +362,11 @@ namespace Starfall
             }
             stick=Vector2.zero;
             touchFire=false;
+            if (MapOpen)
+            {
+                stickId=-1;
+                return cmd;
+            }
             foreach (var finger in Touch.activeTouches)
             {
                 touch=true;
@@ -364,6 +379,7 @@ namespace Starfall
                 }
                 if ((p-CastButton).magnitude<62) touchFire=true;
                 if (finger.began && (p-DashButton).magnitude<52) cmd.dash=true;
+                if (finger.began && (p-SkillButton).magnitude<51) cmd.skill=true;
                 if (finger.began && (p-UseButton).magnitude<48) cmd.use=true;
             }
             if (stick!=Vector2.zero) cmd.move=new Vector2(stick.x,-stick.y);

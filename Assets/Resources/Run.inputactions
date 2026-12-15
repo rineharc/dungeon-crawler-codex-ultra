@@ -33,6 +33,15 @@
           "initialStateCheck": false
         },
         {
+          "name": "Skill",
+          "type": "Button",
+          "id": "8f74f26b-3155-4157-a2b3-1b056cdf171e",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
           "name": "Dash",
           "type": "Button",
           "id": "9e68ba13-ad9c-408e-a845-5183a325360b",
@@ -519,6 +528,28 @@
           "processors": "",
           "groups": "",
           "action": "Map",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "d962b7c3-8363-40e1-a008-27b6b7c0d08a",
+          "path": "<Keyboard>/q",
+          "interactions": "",
+          "processors": "",
+          "groups": "",
+          "action": "Skill",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "91f40402-77c9-4d26-bfc9-f02b6997c4bc",
+          "path": "<Gamepad>/leftTrigger",
+          "interactions": "",
+          "processors": "",
+          "groups": "",
+          "action": "Skill",
           "isComposite": false,
           "isPartOfComposite": false
         }

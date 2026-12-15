@@ -1,26 +1,41 @@
 # Starfall · The Sunken Court
 
-A single-player dungeon time trial. Learn the ruins, race a seed offline or take on the same weekly course as other players. The mage can cast while moving. Spend a dash on a straightaway and you may have to dodge the next warden on foot.
+A single-player dungeon time trial. Choose a Mage, Warrior or Archer, learn the ruins, race a seed offline or take on the same weekly course as other players.
 
-![The Eclipse mage at the Sun Gate in the Linux player](docs/gallery/sunfall/sun-gate.png)
+![The three playable models together at the Sun Gate for a close-up in the Linux QA player](docs/gallery/sunfall/trio.png)
 
 ## Play offline
 
 1. Add the repository root as a project in Unity Hub. Open it in **6000.7.0f1** with the Linux, macOS or Windows module for your host. This was the sole editor on the build machine. The project pins URP 17.7.0, Input System 6.7.0, uGUI 2.7.0 and Test Framework 1.9.0.
 2. Open [Starfall.unity](Assets/Scenes/Starfall.unity) and press **Play**. Scene references, input actions, materials, the 24 room prefabs and audio are included. No setup command, server, Go or .NET installation is needed for offline play.
-3. Choose **First Light**. Move, cast and dash in the untimed practice room, or skip the lesson. After the countdown go north. Pick a blessing at the violet stone. Walk around the east wall of the junction to find the Sun seal. Activate it, then follow the pulse south through the guarded shortcut or retrace the gallery. Run through the unlocked gate to the portal.
+3. Choose **First Light**, then [pick your hero](docs/gallery/sunfall/heroes.png). Move, attack and dash in the untimed practice room, or skip it with Enter or gamepad X. After the countdown go north. Pick a blessing at the violet stone. Walk around the east wall of the junction to find the Sun seal. Activate it, then follow the pulse south through the guarded shortcut or retrace the gallery. Run through the unlocked gate to the portal.
 
 For the local Linux build, run `./Builds/Linux/Starfall.x86_64` from this workspace. Append `-mute` for a silent session. Builds are local artifacts and excluded from Git. On another machine, see [building and testing](docs/testing.md).
 
-**Random run** creates a new multi-room course. **Enter seed** takes a signed 32-bit integer. The map shows both Twin seals. Light them in either order. A longer side path can supply a heal. Windstep reduces dash recovery from 2.35 to 1.35 seconds. Prism lets bolts pass through enemies. Choices disappear on restart. Local bests use the exact map hash and rules version. The five-room lesson uses its own map and best, separate from generated seed 0.
+**Random run** creates a new multi-room course. **Enter seed** takes a signed 32-bit integer. The map shows both Twin seals. Light them in either order. A longer side path can supply a heal.
+
+## Choose a hero
+
+Every course starts with a choice. Click or tap a portrait, or use the arrows or stick and confirm with Enter or gamepad A. The picker remembers your last hero. Each hero has six health, the same movement speed and dash, and a skill that recharges in six seconds.
+
+| Hero | Attack | Skill | Prism blessing |
+| --- | --- | --- | --- |
+| Mage | Moonbolt fires a magic bolt | [Nova](docs/gallery/sunfall/nova.png) damages nearby foes and clears hostile shots within sight | Bolts pierce enemies |
+| Warrior | Cleave sweeps a 160° arc and clears incoming shots | [Aegis](docs/gallery/sunfall/ward.png) blocks all damage for 1.6 seconds | Cleave sweeps a full circle |
+| Archer | Quickshot fires fast arrows | [Volley](docs/gallery/sunfall/volley.png) spreads seven piercing arrows in a fan | Quickshot pierces enemies |
+
+For any hero, choosing Windstep instead of Prism reduces dash recovery from 2.35 to 1.35 seconds. **Retry** keeps your hero and map and resets blessings and cooldowns. To try a different hero on the same map, choose **Change hero and restart** on pause or **Change hero** on results.
+
+Local bests are separate by hero, exact map hash and rules version. Existing times count toward the Mage. First Light has its own map and best, separate from generated seed 0. The weekly leaderboard is shared across heroes.
 
 ## Controls
 
 | Action | Keyboard and mouse | Gamepad | Landscape touch |
 | --- | --- | --- | --- |
 | Move | WASD or arrows | Left stick or D-pad | Left pad |
-| Cast with aim assist | Hold F | Hold RT | Hold Cast |
-| Aim and cast | Hold left mouse | Right stick | Assisted |
+| Attack with aim assist | Hold F | Hold RT | Hold Attack |
+| Aim and attack | Hold left mouse | Right stick | Assisted |
+| Hero skill | Q | LT | Tap Nova, Aegis or Volley |
 | Dash | Space, left Shift or right mouse | A / south | Dash |
 | Interact | E | X / west | Use |
 | Choose blessing | 1 or 2, or menu controls | LB or RB, or menu controls | Tap the choice |

@@ -10,9 +10,6 @@ namespace Starfall
                      Gilt = "D49A50", Gleam = "FFDB8F", Garnet = "60172A",
                      Vermilion = "AE2D2A", Fire = "FF5122", Sunfire = "FFDA85";
 
-        static Piece[] Character(string kind) =>
-            kind == "mage" ? Eclipse() : kind == "ranged" ? Warden() : Sentinel();
-
         static void AnimateGuardian(ArtRig rig, float phase, float run, float cast, float hurt)
         {
             float dt = Clamp(phase-rig.lastPhase,0,.1f);

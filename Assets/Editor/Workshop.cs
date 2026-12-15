@@ -82,7 +82,7 @@ public static class Workshop
     [MenuItem("Starfall/Verify catalog and scene")]
     public static void Verify()
     {
-        foreach (var name in new[]{"Meridian","Ravine","Travertine"})
+        foreach (var name in new[]{"Meridian","Heroes","Ravine","Travertine"})
         {
             var image = Resources.Load<Texture2D>("Sunfall/"+name);
             if (!image || image.width < 1024 || image.height < 720)
@@ -94,7 +94,7 @@ public static class Workshop
             if (!shader || ShaderUtil.ShaderHasError(shader))
                 throw new Exception("Missing or invalid Sunfall shader "+name);
         }
-        Debug.Log("STARFALL SUNFALL PASS: 3 textures and 3 shaders");
+        Debug.Log("STARFALL SUNFALL PASS: 4 textures and 3 shaders");
         var c = Catalog;
         Dungeon.ValidateCatalog(c);
         foreach (var d in c.designs)
@@ -112,7 +112,7 @@ public static class Workshop
             throw new Exception("Missing scene bindings");
         if (opened) EditorSceneManager.CloseScene(scene,true);
         var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Resources/Run.inputactions");
-        foreach (var key in new[]{"Move","Aim","Fire","Dash","Use","Pause","Accept","Back","Retry","Map"})
+        foreach (var key in new[]{"Move","Aim","Fire","Skill","Dash","Use","Pause","Accept","Back","Retry","Map"})
             if (actions == null || actions.FindAction(key)==null) throw new Exception("Missing input "+key);
         string json = Dungeon.Json(Dungeon.Generate(c,42));
         Debug.Log("STARFALL SEED 42 SHA256 "+Dungeon.Hash(json));
@@ -173,6 +173,7 @@ public static class Workshop
     {
         Verify();
         Slice.Run();
+        HeroChecks.Run();
         RaceChecks.Run();
     }
 

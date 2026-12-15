@@ -21,7 +21,8 @@ namespace Starfall
             sfx=host.AddComponent<AudioSource>();
             music.loop=true;
             music.clip=Resources.Load<AudioClip>("Audio/music");
-            foreach (string key in new[]{"bolt","dash","hurt","fall","switch","upgrade","finish","warning","click","spark","shatter"})
+            foreach (string key in new[]{"bolt","dash","hurt","fall","switch","upgrade","finish","warning","click",
+                                         "spark","shatter","nova","cleave","ward","arrow","volley"})
                 clips[key]=Resources.Load<AudioClip>("Audio/"+key);
             Set(PlayerPrefs.GetInt("music",3),PlayerPrefs.GetInt("fx",4));
             if (!muted) music.Play();
@@ -38,7 +39,7 @@ namespace Starfall
         public void Play(string key)
         {
             if (!muted && clips.TryGetValue(key,out var clip) && clip)
-                sfx.PlayOneShot(clip,key=="bolt"?.53f:1);
+                sfx.PlayOneShot(clip,key switch { "bolt" or "arrow" => .53f, "cleave" => .74f, _ => 1f });
         }
     }
 }

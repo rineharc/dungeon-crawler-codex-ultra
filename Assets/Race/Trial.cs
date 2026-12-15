@@ -13,14 +13,15 @@ namespace Starfall
     public struct Command
     {
         public Vector2 move, aim;
-        public bool dash, fire, use;
+        public bool dash, fire, use, skill;
     }
 
     // The simulation is independent of scene objects. The clock is supplied by the host.
     public sealed class Trial
     {
         public const int MaxHealth = 6;
-        public const float Speed = 5.5f, DashTime = .19f, CastTime = .265f;
+        public const float Speed = 5.5f, DashTime = .19f;
+        public readonly Hero hero;
         public float Cooldown => swift ? 1.35f : 2.35f;
         public readonly Map map;
         public readonly bool[] used;
@@ -34,7 +35,7 @@ namespace Starfall
         public bool swift, pierce, won;
         public Vector2 player, facing = Vector2.up, dashVector;
         public int hp = MaxHealth, offer = -1, near = -1, ms, switches, total;
-        public float dash, recharge, cast, hurt;
+        public float dash, recharge, cast, hurt, power, skillRecharge;
         public bool Ended => won || hp <= 0;
         public bool Upgraded => swift || pierce;
 
@@ -70,8 +71,9 @@ namespace Starfall
             return -1;
         }
 
-        public Trial(Catalog catalog, Map layout)
+        public Trial(Catalog catalog, Map layout, Hero character=null)
         {
+            hero = character ?? Hero.Mage;
             map = layout;
             used = new bool[map.markers.Length];
             for (int i = 0; i < map.rooms.Length; i++)
@@ -162,10 +164,12 @@ namespace Starfall
             ms = time;
             recharge = Mathf.Max(0, recharge - dt);
             cast = Mathf.Max(0, cast - dt);
+            power = Mathf.Max(0, power - dt);
+            skillRecharge = Mathf.Max(0, skillRecharge - dt);
             hurt = Mathf.Max(0, hurt - dt);
             var move = Vector2.ClampMagnitude(input.move, 1);
             var aim = input.aim.normalized;
-            if (input.fire && aim == Vector2.zero)
+            if ((input.fire || (input.skill && hero == Hero.Archer)) && aim == Vector2.zero)
             {
                 float best = 16;
                 foreach (var foe in foes)
@@ -192,12 +196,27 @@ namespace Starfall
             float burst = Mathf.Min(dt, dash);
             player = Move(player, move * ((dt - burst) * Speed) + dashVector * (burst * 25));
             dash -= burst;
-            if (input.fire && cast <= 0)
+            if (input.skill && skillRecharge<=0)
             {
-                cast = CastTime;
-                shots.Add(new Shot { pos = player, velocity = facing * 22, life = .8f,
-                    hit = pierce ? new HashSet<Foe>() : null });
-                effect?.Invoke("bolt", player);
+                power=hero.duration;
+                skillRecharge=hero.cooldown;
+                if (hero==Hero.Mage) Pulse(Hero.NovaRadius,true);
+                else if (hero==Hero.Archer)
+                {
+                    for (int i=-3;i<=3;i++)
+                    {
+                        float a=i*10*Mathf.Deg2Rad;
+                        Fire(facing*Mathf.Cos(a)+new Vector2(-facing.y,facing.x)*Mathf.Sin(a),true);
+                    }
+                }
+                effect?.Invoke(hero.skillCue,player);
+            }
+            if (input.fire && cast<=0)
+            {
+                cast=hero.interval;
+                if (hero==Hero.Warrior) Pulse(Hero.SweepRadius,pierce);
+                else Fire(facing,pierce);
+                effect?.Invoke(hero.attackCue,player);
             }
             foreach (var e in foes) if (e.hp > 0) UpdateFoe(e, dt);
             for (int i = shots.Count - 1; i >= 0; i--)
@@ -238,9 +257,39 @@ namespace Starfall
             near = -1;
         }
 
+        void Fire(Vector2 direction,bool through)
+        {
+            shots.Add(new Shot {pos=player,velocity=direction*(hero==Hero.Archer ? 29 : 22),
+                life=.8f,hit=through ? new HashSet<Foe>() : null});
+        }
+
+        void Damage(Foe foe,int amount)
+        {
+            foe.hp=Mathf.Max(0,foe.hp-amount);
+            foe.hurt=.16f;
+            effect?.Invoke(foe.hp==0 ? "shatter" : "spark",foe.pos);
+        }
+
+        // Area attacks check the same walls and closed seals as projectiles.
+        void Pulse(float radius,bool fullCircle)
+        {
+            float edge=Mathf.Cos(Hero.SweepDegrees*.5f*Mathf.Deg2Rad);
+            bool Reached(Vector2 p)
+            {
+                Vector2 delta=p-player;
+                return delta.sqrMagnitude<=radius*radius &&
+                    (fullCircle || delta.sqrMagnitude<.01f || Vector2.Dot(facing,delta.normalized)>=edge)
+                    && Visible(player,p);
+            }
+            foreach (var e in foes)
+                if (e.hp>0 && Reached(e.pos)) Damage(e,2);
+            for (int i=shots.Count-1;i>=0;i--)
+                if (shots[i].hostile && Reached(shots[i].pos)) shots.RemoveAt(i);
+        }
+
         void Hit()
         {
-            if (hurt > 0 || dash > 0 || hp <= 0) return;
+            if (hurt > 0 || dash > 0 || hp <= 0 || (hero==Hero.Warrior && power>0)) return;
             hp--;
             hurt = .9f;
             effect?.Invoke(hp == 0 ? "fall" : "hurt", player);
@@ -295,9 +344,7 @@ namespace Starfall
                 else foreach (var e in foes)
                 {
                     if (e.hp <= 0 || (s.pos-e.pos).sqrMagnitude > .75f || (s.hit != null && !s.hit.Add(e))) continue;
-                    e.hp--;
-                    e.hurt = .16f;
-                    effect?.Invoke(e.hp == 0 ? "shatter" : "spark", e.pos);
+                    Damage(e,1);
                     if (s.hit == null) return false;
                 }
             }
