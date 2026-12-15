@@ -1,1 +1,63 @@
-# dungeon-crawler-codex-ultra
+# Starfall · The Sunken Court
+
+A single-player dungeon time trial. Learn the ruins, race a seed offline or take on the same weekly course as other players. The mage can cast while moving. Spend a dash on a straightaway and you may have to dodge the next warden on foot.
+
+![The guarded shortcut in the Linux player](docs/gallery/shortcut.png)
+
+## Play offline
+
+1. Add the repository root as a project in Unity Hub. Open it in **6000.7.0f1** with the Linux, macOS or Windows module for your host. This was the sole editor on the build machine. The project pins URP 17.7.0, Input System 6.7.0, uGUI 2.7.0 and Test Framework 1.9.0.
+2. Open [Starfall.unity](Assets/Scenes/Starfall.unity) and press **Play**. Scene references, input actions, materials, the 24 room prefabs and audio are included. No setup command, server, Go or .NET installation is needed for offline play.
+3. Choose **First Light**. Move, cast and dash in the untimed practice room, or skip the lesson. After the countdown go north. Pick a blessing at the violet stone. Walk around the east wall of the junction to find the Sun seal. Activate it, then follow the pulse south through the guarded shortcut or retrace the gallery. Run through the unlocked gate to the portal.
+
+For the local Linux build, run `./Builds/Linux/Starfall.x86_64` from this workspace. Append `-mute` for a silent session. Builds are local artifacts and excluded from Git. On another machine, see [building and testing](docs/testing.md).
+
+**Random run** creates a new multi-room course. **Enter seed** takes a signed 32-bit integer. The map shows both Twin seals. Light them in either order. A longer side path can supply a heal. Windstep reduces dash recovery from 2.35 to 1.35 seconds. Prism lets bolts pass through enemies. Choices disappear on restart. Local bests use the exact map hash and rules version. The five-room lesson uses its own map and best, separate from generated seed 0.
+
+## Controls
+
+| Action | Keyboard and mouse | Gamepad | Landscape touch |
+| --- | --- | --- | --- |
+| Move | WASD or arrows | Left stick or D-pad | Left pad |
+| Cast with aim assist | Hold F | Hold RT | Hold Cast |
+| Aim and cast | Hold left mouse | Right stick | Assisted |
+| Dash | Space, left Shift or right mouse | A / south | Dash |
+| Interact | E | X / west | Use |
+| Choose blessing | 1 or 2, or menu controls | LB or RB, or menu controls | Tap the choice |
+| Map | Hold Tab or click Map | Hold Y / north | Toggle Map |
+| Pause / back | Esc | Start or B / east | Pause or Back |
+| Retry | R | Select | Retry on pause or results |
+| Menus | Arrows, Enter, Esc or pointer | D-pad, A, B | Tap |
+
+Use the on-screen keys for a name or seed without a keyboard. Settings cycle music and effects down to silent, switch graphics profiles and show touch controls. Red dashes announce a shot and a ring marks melee range. Enemy windups also show an exclamation mark. Gate and switch labels share a glyph and a name. The map and blessing choice leave the clock running.
+
+## Host a weekly competition
+
+For a local Docker Engine with Compose v2, Bash, curl and OpenSSL, run the following at the repository root.
+
+```sh
+bash deployment/local.sh
+```
+
+The script prepares the current week and verifies a download. Select **Weekly trial** in the game. The default server is `http://127.0.0.1:8080`. **Practice** downloads the same map without starting an attempt. Edit your public name and choose **Start ranked** to compete. The game creates a local guest credential on the first identity action. Use separate user profiles or devices to compete as separate guests.
+
+The clock starts when the countdown ends. Pausing or backgrounding a ranked attempt converts it to practice. The server must acknowledge a finish before it appears as accepted. Scores are **provisional** because the API checks objective order and timing but cannot independently reconstruct play.
+
+To connect another machine, set the Starfall object's **Server** field in the game scene to your HTTPS base URL before building. Plain HTTP is accepted only for loopback. For example, `http://127.0.0.1:8080` on a phone refers to the phone. Weekly challenges start at Monday 00:00 UTC. Install the [sample cron schedule](deployment/weekly.cron) on your own host after setting the path. See the [online guide](docs/online.md) for native Go/PostgreSQL setup, migrations, API examples, rollover testing and timing checks.
+
+## Develop and verify
+
+```sh
+bash tools/check.sh          # .NET 10, Go 1.26.4+, C compiler, Python 3 with NumPy
+bash tools/unity.sh check    # catalog, prefabs, fixture parity, simulation tests
+bash tools/unity.sh play     # Unity Play Mode with generated keyboard input
+bash tools/unity.sh linux    # or windows, mac, android, ios
+```
+
+Close the editor before running Unity batch commands. Set `UNITY_EDITOR` to its full executable path if needed. Set `TEST_DATABASE_URL` to a disposable PostgreSQL database to include the full service tests. See the [verification record and platform checklist](docs/testing.md).
+
+- [Build or modify a room](docs/rooms.md) using the [shared catalog](Assets/Resources/Catalog.json). Both offline Unity and the job CLI use [the same generator](Assets/Race/Core).
+- [Art and sound](docs/art.md) explains procedural modeling, rig animation and audio regeneration. The included Fira Sans and Liberation Serif fonts retain their [font licenses](Assets/Resources/Fonts).
+- [PROGRESS.md](PROGRESS.md) records the verified state and next work.
+
+[Title](docs/gallery/title.png) · [Sun gate](docs/gallery/sun-gate.png) · [Switch](docs/gallery/switch.png) · [Map](docs/gallery/route.png) · [Touch](docs/gallery/touch.png) · [Accepted weekly run](docs/gallery/weekly.png)

@@ -1,0 +1,13 @@
+# Keep Unity caches, local environment files and unrelated assets outside builds.
+**
+!server/**/*.go
+!server/go.mod
+!server/go.sum
+!server/migrations/*.sql
+!generator/Directory.Build.props
+!generator/*.csproj
+!generator/Program.cs
+!Assets/Race/Core/*.cs
+!Assets/Resources/Catalog.json
+!shared/map.schema.json
+!deployment/Dockerfile

@@ -1,0 +1,307 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Starfall
+{
+    [Serializable] public class Split
+    {
+        public string kind, id;
+        public int atMs;
+    }
+
+    public struct Command
+    {
+        public Vector2 move, aim;
+        public bool dash, fire, use;
+    }
+
+    // The simulation is independent of scene objects. The clock is supplied by the host.
+    public sealed class Trial
+    {
+        public const int MaxHealth = 6;
+        public const float Speed = 5.5f, DashTime = .19f, CastTime = .265f;
+        public float Cooldown => swift ? 1.35f : 2.35f;
+        public readonly Map map;
+        public readonly bool[] used;
+        public readonly Vector2[] gates;
+        readonly bool[] horizontal;
+        public readonly HashSet<Vector2Int> floor = new HashSet<Vector2Int>();
+        public readonly List<Split> events = new List<Split>();
+        public readonly List<Foe> foes = new List<Foe>();
+        public readonly List<Shot> shots = new List<Shot>();
+        public Action<string, Vector2> effect;
+        public bool swift, pierce, won;
+        public Vector2 player, facing = Vector2.up, dashVector;
+        public int hp = MaxHealth, offer = -1, near = -1, ms, switches, total;
+        public float dash, recharge, cast, hurt;
+        public bool Ended => won || hp <= 0;
+        public bool Upgraded => swift || pierce;
+
+        public sealed class Foe
+        {
+            public Vector2 pos, facing = Vector2.down;
+            public bool ranged, running;
+            public int hp;
+            public float wind, cool, hurt;
+            public float Delay => ranged ? .86f : .48f;
+        }
+
+        public sealed class Shot
+        {
+            public Vector2 pos, velocity;
+            public float life;
+            public bool hostile;
+            public HashSet<Foe> hit;
+        }
+
+        public Vector2 Center(int i) => new Vector2(map.rooms[i].x, map.rooms[i].y) * 26;
+        public Vector2 Point(int i)
+        {
+            var m = map.markers[i];
+            return Center(m.room) + new Vector2(m.x, m.y) * 2;
+        }
+        public static Vector2Int Cell(Vector2 p) => Vector2Int.RoundToInt(p * .5f);
+        public static int RoomAt(Map m, Vector2 p)
+        {
+            Vector2Int c = Vector2Int.RoundToInt(p / 26);
+            for (int i = 0; i < m.rooms.Length; i++)
+                if (m.rooms[i].x == c.x && m.rooms[i].y == c.y) return i;
+            return -1;
+        }
+
+        public Trial(Catalog catalog, Map layout)
+        {
+            map = layout;
+            used = new bool[map.markers.Length];
+            for (int i = 0; i < map.rooms.Length; i++)
+            for (int y = -6; y <= 6; y++)
+            for (int x = -6; x <= 6; x++)
+                if (Dungeon.Walkable(catalog, map, i, x, y))
+                    floor.Add(Cell(Center(i)) + new Vector2Int(x, y));
+            gates = new Vector2[map.gates.Length];
+            horizontal = new bool[gates.Length];
+            for (int i = 0; i < gates.Length; i++)
+            {
+                Join j = map.joins[map.gates[i].join];
+                gates[i] = (Center(j.a) + Center(j.b)) * .5f;
+                horizontal[i] = Center(j.a).x == Center(j.b).x;
+            }
+            for (int i = 0; i < used.Length; i++)
+            {
+                string kind = map.markers[i].kind;
+                if (kind == "start") player = Point(i);
+                if (kind == "switch") total++;
+                if (kind == "ranged" || kind == "melee")
+                    foes.Add(new Foe { pos = Point(i), ranged = kind == "ranged", hp = kind == "ranged" ? 2 : 3 });
+            }
+        }
+
+        public bool Open(int gate)
+        {
+            foreach (int i in map.gates[gate].switches) if (!used[i]) return false;
+            return true;
+        }
+        public int LockFor(int marker)
+        {
+            for (int g = 0; g < gates.Length; g++)
+                if (Array.IndexOf(map.gates[g].switches, marker) >= 0) return g;
+            return -1;
+        }
+
+        public bool Clear(Vector2 p, float r = .43f)
+        {
+            // A square footprint makes diagonal corner cuts impossible. Room edges
+            // without matching ports are removed from floor by the catalog.
+            if (!floor.Contains(Cell(p + new Vector2(r,r))) ||
+                !floor.Contains(Cell(p + new Vector2(r,-r))) ||
+                !floor.Contains(Cell(p + new Vector2(-r,r))) ||
+                !floor.Contains(Cell(p - new Vector2(r,r)))) return false;
+            for (int i = 0; i < gates.Length; i++)
+            {
+                var d = p - gates[i];
+                float x = Mathf.Abs(horizontal[i] ? d.x : d.y);
+                float y = Mathf.Abs(horizontal[i] ? d.y : d.x);
+                if (x <= 3 + r && y <= .2f + r && !Open(i)) return false;
+            }
+            return true;
+        }
+
+        Vector2 Move(Vector2 p, Vector2 v)
+        {
+            int steps = Mathf.Max(1, Mathf.CeilToInt(v.magnitude / .17f));
+            v /= steps;
+            for (int i = 0; i < steps; i++)
+            {
+                if (Clear(new Vector2(p.x + v.x, p.y))) p.x += v.x;
+                if (Clear(new Vector2(p.x, p.y + v.y))) p.y += v.y;
+            }
+            return p;
+        }
+
+        public bool Visible(Vector2 a, Vector2 b)
+        {
+            int n = Mathf.CeilToInt((a - b).magnitude / .25f);
+            for (int i = 1; i <= n; i++) if (!Clear(Vector2.Lerp(a,b,(float)i/n), .12f)) return false;
+            return true;
+        }
+
+        public void Choose(bool fast)
+        {
+            if (offer < 0 || Ended) return;
+            used[offer] = true;
+            swift = fast;
+            pierce = !fast;
+            offer = -1;
+            effect?.Invoke("upgrade", player);
+        }
+
+        public void Step(float dt, int time, Command input)
+        {
+            if (Ended) return;
+            ms = time;
+            recharge = Mathf.Max(0, recharge - dt);
+            cast = Mathf.Max(0, cast - dt);
+            hurt = Mathf.Max(0, hurt - dt);
+            var move = Vector2.ClampMagnitude(input.move, 1);
+            var aim = input.aim.normalized;
+            if (input.fire && aim == Vector2.zero)
+            {
+                float best = 16;
+                foreach (var foe in foes)
+                {
+                    Vector2 d = foe.pos-player;
+                    float dist = d.magnitude;
+                    if (foe.hp > 0 && dist < best && Visible(player,foe.pos))
+                    {
+                        best = dist;
+                        aim = d.normalized;
+                    }
+                }
+            }
+            if (aim != Vector2.zero) facing = aim;
+            else if (move != Vector2.zero) facing = move.normalized;
+
+            if (input.dash && recharge <= 0)
+            {
+                dashVector = move == Vector2.zero ? facing : move.normalized;
+                dash = DashTime;
+                recharge = Cooldown;
+                effect?.Invoke("dash", player);
+            }
+            float burst = Mathf.Min(dt, dash);
+            player = Move(player, move * ((dt - burst) * Speed) + dashVector * (burst * 25));
+            dash -= burst;
+            if (input.fire && cast <= 0)
+            {
+                cast = CastTime;
+                shots.Add(new Shot { pos = player, velocity = facing * 22, life = .8f,
+                    hit = pierce ? new HashSet<Foe>() : null });
+                effect?.Invoke("bolt", player);
+            }
+            foreach (var e in foes) if (e.hp > 0) UpdateFoe(e, dt);
+            for (int i = shots.Count - 1; i >= 0; i--)
+                if (!Advance(shots[i], dt)) shots.RemoveAt(i);
+            if (hp <= 0) return;
+
+            near = -1;
+            for (int i = 0; i < used.Length; i++)
+            {
+                if (used[i]) continue;
+                string k = map.markers[i].kind;
+                if (k != "switch" && k != "upgrade" && k != "heal" && k != "exit") continue;
+                if ((Point(i)-player).sqrMagnitude > 4 || !Visible(player, Point(i))) continue;
+                if (k == "exit" && switches == total)
+                {
+                    won = true;
+                    events.Add(new Split {kind = k, id = "exit", atMs = ms});
+                    effect?.Invoke("finish", Point(i));
+                    return;
+                }
+                if (k == "heal" && hp < MaxHealth)
+                {
+                    hp = Mathf.Min(hp + 2, MaxHealth);
+                    used[i] = true;
+                    effect?.Invoke("upgrade", Point(i));
+                }
+                if (k == "switch" || (k == "upgrade" && !Upgraded)) near = i;
+            }
+            if (!input.use || near < 0) return;
+            if (map.markers[near].kind == "upgrade") offer = near;
+            else
+            {
+                used[near] = true;
+                switches++;
+                events.Add(new Split {kind = "switch", id = near.ToString(), atMs = ms});
+                effect?.Invoke("switch", Point(near));
+            }
+            near = -1;
+        }
+
+        void Hit()
+        {
+            if (hurt > 0 || dash > 0 || hp <= 0) return;
+            hp--;
+            hurt = .9f;
+            effect?.Invoke(hp == 0 ? "fall" : "hurt", player);
+        }
+
+        void UpdateFoe(Foe e, float dt)
+        {
+            e.running = false;
+            e.hurt = Mathf.Max(0, e.hurt - dt);
+            e.cool -= dt;
+            Vector2 delta = player - e.pos;
+            float dist = delta.magnitude;
+            if (e.wind > 0)
+            {
+                e.wind -= dt;
+                if (e.wind <= 0)
+                {
+                    if (e.ranged)
+                        shots.Add(new Shot {pos = e.pos, velocity = e.facing * 9, life = 2, hostile = true});
+                    else if (dist <= 2.45f && Visible(e.pos,player)) Hit();
+                    e.cool = e.ranged ? 1.65f : .92f;
+                }
+            }
+            else if (dist < (e.ranged ? 14 : 11))
+            {
+                e.facing = delta.normalized;
+                if (dist <= (e.ranged ? 13 : 1.95f) && e.cool <= 0 && Visible(e.pos, player))
+                {
+                    e.wind = e.Delay;
+                    effect?.Invoke("warning", e.pos);
+                }
+                else if (dist > (e.ranged ? 7 : 1.3f))
+                {
+                    e.running = true;
+                    e.pos = Move(e.pos, e.facing * ((e.ranged ? 1.8f : 3.7f) * dt));
+                }
+            }
+        }
+
+        bool Advance(Shot s,float dt)
+        {
+            if ((s.life -= dt) < 0) return false;
+            int steps = Mathf.Max(1,Mathf.CeilToInt(s.velocity.magnitude * dt / .2f));
+            for (int i = 0; i < steps; i++)
+            {
+                s.pos += s.velocity * (dt / steps);
+                if (!Clear(s.pos,.12f)) return false;
+                if (s.hostile)
+                {
+                    if ((s.pos-player).sqrMagnitude < .56f) { Hit(); return false; }
+                }
+                else foreach (var e in foes)
+                {
+                    if (e.hp <= 0 || (s.pos-e.pos).sqrMagnitude > .75f || (s.hit != null && !s.hit.Add(e))) continue;
+                    e.hp--;
+                    e.hurt = .16f;
+                    effect?.Invoke(e.hp == 0 ? "shatter" : "spark", e.pos);
+                    if (s.hit == null) return false;
+                }
+            }
+            return true;
+        }
+    }
+}

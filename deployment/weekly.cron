@@ -1,0 +1,4 @@
+# Sample user crontab. Replace the repository directory first.
+# Use a UTC cron host or a daemon that supports CRON_TZ.
+CRON_TZ=UTC
+0 18,22 * * 0 cd /srv/starfall && docker compose run --rm --no-deps weekly
