@@ -10,7 +10,7 @@ The [selected concept](concepts/sunfall/README.md) brings the Eclipse mage, Cind
 
 ### Hero models and animation
 
-- The [Cinder Vigil motion study](concepts/warrior/README.md) shows a second Warrior model with a Tripo Humanoid rig and local Unity animation. Its [scene](../Assets/Characters/CinderVigil/WarriorStudy.unity) builds separately from the game.
+- The [Cinder Vigil motion study](concepts/warrior/README.md) shows a second Warrior model with a Tripo Humanoid rig. Compare the four retargeted Tripo clips with the saved local motion using **T**. Press **G** in Tripo mode to check the original hand paths without gear. Its [scene](../Assets/Characters/CinderVigil/WarriorStudy.unity) builds separately from the game.
 - [Eclipse.cs](../Assets/Race/Art/Eclipse.cs) defines the ten pieces of the mage, including the moonstone, crescent and boots. Local +Y is up and +Z is forward. The origin is on the floor.
 - [EclipseCloth.cs](../Assets/Race/Art/EclipseCloth.cs) shapes the cowl, face, ivory gown, layered robe and constellation pattern. [Carving.cs](../Assets/Race/Art/Carving.cs) samples curved panels, assigns three bone weights from collar to hem, and stores texture coordinates in the rest pose. The embroidered stars deform with the mantle.
 - [EclipseMotion.cs](../Assets/Race/Art/EclipseMotion.cs) handles breathing, casting, stride, fabric movement, the staff and hit response. [ArtRig.cs](../Assets/Race/Art/ArtRig.cs) shares the meshes across runs and drives animation from the simulation clock.

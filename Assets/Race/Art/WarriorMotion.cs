@@ -12,10 +12,12 @@ namespace Starfall
         const float WalkDistance=1.39f, RunDistance=3.29f;
 
         readonly Animator avatar;
-        readonly Transform root, hips, spine, chest, head, shield;
+        readonly Transform root, hips, spine, chest, head, sword, shield;
         readonly Limb leftLeg, rightLeg, leftArm, rightArm;
         readonly Transform[] bones;
         readonly Quaternion[] bind;
+        readonly Quaternion[] previous;
+        readonly bool[] fingers;
         readonly Vector3 pelvis;
         readonly float height;
         float cycle, weight;
@@ -84,12 +86,19 @@ namespace Starfall
             }
             bones=hips.GetComponentsInChildren<Transform>();
             bind=new Quaternion[bones.Length];
-            for (int i=0; i<bones.Length; i++) bind[i]=bones[i].localRotation;
+            previous=new Quaternion[bones.Length];
+            fingers=new bool[bones.Length];
+            for (int i=0; i<bones.Length; i++)
+            {
+                var bone=bones[i];
+                bind[i]=bone.localRotation;
+                fingers[i]=bone.parent.IsChildOf(leftArm.tip) || bone.parent.IsChildOf(rightArm.tip);
+            }
             if (!equipped) return;
             // Calibrate once in the open-hand coordinate frame. The grip then
             // inherits the hand's orientation, including twists during Cleave.
             var hand=rightArm.tip;
-            var sword=Stage.Node("Right grip",hand);
+            sword=Stage.Node("Right grip",hand);
             var palm=(Bone(B.RightMiddleProximal).position+Bone(B.RightRingProximal).position)*.5f;
             sword.position=palm+V(-.016f,-.002f,0);
             sword.rotation=Art.VigilGrip(root.rotation);
@@ -112,6 +121,69 @@ namespace Starfall
             }
             Turn(Bone(thumb),15,-side*9,-side*4);
             Turn(Bone(thumb+1),24,0,side*14);
+        }
+
+        // The Tripo clips have the same hierarchy as this model. Unity's
+        // Legacy importer preserves those local transform tracks for direct
+        // sampling on the disabled Humanoid, with no second retargeting pass.
+        public void SampleClip(AnimationClip clip, float time, bool slash=false, float blend=1)
+        {
+            if (blend<=0) return;
+            var from=hips.localPosition;
+            if (blend<1)
+                for (int i=0; i<bones.Length; i++) previous[i]=bones[i].localRotation;
+
+            clip.SampleAnimation(avatar.gameObject,Clamp(time,0,clip.length));
+            float shieldAngle=16;
+            if (shield && shield.gameObject.activeSelf)
+            {
+                for (int i=0; i<bones.Length; i++)
+                    if (fingers[i]) bones[i].localRotation=bind[i];
+                if (slash)
+                {
+                    // Tripo brings both hands together. Keep the shield out
+                    // of the overhead arc on this one-handed character.
+                    float lift=SmoothStep(0,1,(time-.74f)/.46f)-SmoothStep(0,1,(time-2.12f)/.85f);
+                    var left=hips.position+V(-.196f-.058f*lift,.046f+.026f*lift,.127f-.166f*lift);
+                    leftArm.Reach(left,V(-.72f,-.54f,-1),root.rotation*Quaternion.Euler(-34,0,-9));
+                    shieldAngle-=41*lift;
+                    float raised=SmoothStep(0,1,(time-1.1f)/.4f)-SmoothStep(0,1,(time-1.94f)/.18f);
+                    Turn(rightArm.tip,26*raised,20*(1-lift),0);
+                }
+                else Carry();
+            }
+            if (blend<1)
+            {
+                hips.localPosition=Vector3.Lerp(from,hips.localPosition,blend);
+                for (int i=0; i<bones.Length; i++)
+                    bones[i].localRotation=Quaternion.Slerp(previous[i],bones[i].localRotation,blend);
+            }
+            if (shield)
+            {
+                shield.position=leftArm.tip.position+V(-.012f,-.014f,.034f);
+                shield.rotation=root.rotation*Quaternion.Euler(4,shieldAngle,3);
+            }
+        }
+
+        public void ShowGear(bool visible)
+        {
+            if (!shield) return;
+            sword.gameObject.SetActive(visible);
+            shield.gameObject.SetActive(visible);
+        }
+
+        // The locomotion presets are empty-handed. Scale their hand paths
+        // relative to the moving hips to leave space for both props.
+        void Carry()
+        {
+            Vector3 Path(Limb arm) => root.InverseTransformDirection(arm.tip.position-hips.position)/height;
+            var l=Path(leftArm);
+            var r=Path(rightArm);
+            var left=hips.position+V(-.147f+.24f*l.x,.063f+.42f*l.y,.153f+.26f*l.z);
+            var right=hips.position+V(.128f+.32f*r.x,.047f+.69f*r.y,.091f+.52f*r.z);
+            leftArm.Reach(left,V(-.72f,-.54f,-1),root.rotation*Quaternion.Euler(-34,0,-9));
+            var wrist=Quaternion.Euler(-38-73*r.z,30-28*r.z,-7);
+            rightArm.Reach(right,V(.68f,-.5f,-1),root.rotation*wrist);
         }
 
         // One cycle runs from left heel strike to the next left heel strike.
@@ -141,10 +213,9 @@ namespace Starfall
             Key(.894f,.454f),Key(1,.34f,-RunDistance));
 
         // Velocity is in the character's facing frame.
-        public void Pose(float time, float dt, Vector3 velocity, float dash, float attack, float guard, float hurt)
+        public void Pose(float time, float dt, Vector3 velocity, float dash, float attack, float guard, float hurt,
+            bool advanceOnly=false)
         {
-            for (int i=0;i<bones.Length;i++) bones[i].localRotation=bind[i];
-            hips.localPosition=pelvis;
             float speed=Min(velocity.magnitude,Trial.Speed);
             float run=SmoothStep(0,1,InverseLerp(1.45f,Trial.Speed*.89f,speed));
             weight=MoveTowards(weight,SmoothStep(0,1,InverseLerp(.04f,1.32f,speed)),dt*8);
@@ -156,6 +227,9 @@ namespace Starfall
             // Match the lead foot to the next ground contact while the body
             // is airborne and the underlying stride is nearly invisible.
             if (charge>.9f) cycle=Repeat(1-dash*Trial.DashTime*speed/distance,1);
+            if (advanceOnly) return;
+            for (int i=0;i<bones.Length;i++) bones[i].localRotation=bind[i];
+            hips.localPosition=pelvis;
             float phase=cycle*PI*2;
             float t=1-attack;
             float lift=SmoothStep(0,1,t/.23f);

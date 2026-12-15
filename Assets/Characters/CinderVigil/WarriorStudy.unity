@@ -409,6 +409,11 @@ MonoBehaviour:
   playbackSpeed: 1
   front: {fileID: 1709719537}
   side: {fileID: 1864571848}
+  idle: {fileID: -623603649343465320, guid: c2385d6d506bc82d58e790d9e6580dca, type: 3}
+  walk: {fileID: -623603649343465320, guid: dc225db13ef52059b8f8cd88887356e3, type: 3}
+  run: {fileID: -623603649343465320, guid: d6fe4bcf2273469b9b69c73538ea43a3, type: 3}
+  slash: {fileID: -623603649343465320, guid: 81f54c5a5d12c61c98fb8a9a79352c78, type: 3}
+  useTripo: 1
 --- !u!114 &1720091873
 MonoBehaviour:
   m_ObjectHideFlags: 0

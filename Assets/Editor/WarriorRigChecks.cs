@@ -20,12 +20,16 @@ public static class WarriorRigChecks
     [MenuItem("Starfall/Test Warrior rig")]
     public static void Run()
     {
+        AnimationClip[] clips;
         var scene = EditorSceneManager.OpenPreviewScene(StudyScene);
         try
         {
             var study = scene.GetRootGameObjects().Select(o => o.GetComponent<WarriorStudy>()).Single(s => s);
             Check(study.front && study.side && study.front != study.side && study.GetComponent<Camera>(), "study views");
             Check(study.front.GetComponentInChildren<Animator>() && study.side.GetComponentInChildren<Animator>(), "study actors");
+            clips = new[] { study.idle, study.walk, study.run, study.slash };
+            Check(study.useTripo && clips.All(c => c && c.legacy && c.length > 0), "Tripo track bindings");
+            Check(clips.Select(c => c.name).SequenceEqual(new[] { "idle", "walk", "run", "slash" }), "clip order");
         }
         finally { EditorSceneManager.ClosePreviewScene(scene); }
 
@@ -80,14 +84,14 @@ public static class WarriorRigChecks
                 Vector3 fixedFoot = planted.position;
                 var rotation = knee.localRotation;
                 knee.Rotate(model.transform.right, 50, Space.World);
-                Vector3 motion = foot.position - origin;
-                Check(motion.magnitude > height * .08f, "knee motion");
+                Vector3 displacement = foot.position - origin;
+                Check(displacement.magnitude > height * .08f, "knee motion");
                 var bent = Sample();
                 int moved = 0, still = 0, crossed = 0;
                 for (int i = 0; i < rest.Length; i++)
                 {
                     var delta = bent[i] - rest[i];
-                    if (Vector3.Distance(rest[i], origin) < height * .09f && (delta - motion).magnitude < height * .1f)
+                    if (Vector3.Distance(rest[i], origin) < height * .09f && (delta - displacement).magnitude < height * .1f)
                         moved++;
                     if (Vector3.Distance(rest[i], fixedFoot) < height * .09f)
                     {
@@ -100,7 +104,9 @@ public static class WarriorRigChecks
                 Debug.Log($"STARFALL {knee.name}: {moved} boot vertices followed, {still} stayed planted");
             }
             animator.enabled = true;
-            VerifyMotion(model.transform, animator, skin, baked, rest);
+            var motion = new WarriorMotion(model.transform, animator, WarriorStudy.Height);
+            VerifyMotion(model.transform, animator, skin, baked, rest, motion);
+            VerifyTripo(motion, animator, clips);
             Debug.Log($"STARFALL WARRIOR RIG PASS: {skin.bones.Length} bones and {rest.Length} vertices");
         }
         finally
@@ -139,9 +145,58 @@ public static class WarriorRigChecks
         }
     }
 
-    static void VerifyMotion(Transform root, Animator animator, SkinnedMeshRenderer skin, Mesh baked, Vector3[] rest)
+    static void VerifyTripo(WarriorMotion motion, Animator animator, AnimationClip[] clips)
     {
-        var motion = new WarriorMotion(root, animator, WarriorStudy.Height);
+        var root = animator.transform.parent;
+        var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+        var left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+        var right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+        var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+        var grip = hand.Find("Right grip");
+        var offset = grip.localPosition;
+        var start = root.position;
+        foreach (var clip in clips)
+        {
+            bool slash = clip.name == "slash";
+            motion.SampleClip(clip, 0, slash);
+            var hipStart = hips.position;
+            var footStart = left.position;
+            var handStart = hand.position;
+            float stride = 0, reach = 0, sway = 0;
+            int count = Mathf.RoundToInt(clip.length * clip.frameRate);
+            for (int i = 1; i <= count; i++)
+            {
+                motion.SampleClip(clip, clip.length * i / count, slash);
+                Check(root.position == start && grip.localPosition == offset, "Tripo root or grip drift");
+                Check(hips.position.y > .45f && hips.position.y < 1.35f, "Tripo hip scale in " + clip.name);
+                stride = Mathf.Max(stride, Mathf.Abs(left.position.y - right.position.y));
+                reach = Mathf.Max(reach, Vector3.Distance(hand.position, handStart));
+                sway = Mathf.Max(sway, Vector3.Distance(hips.position, hipStart));
+            }
+            Debug.Log($"STARFALL Tripo {clip.name}: {count} frames, foot lift {stride:F3}, hand travel {reach:F3}, hip travel {sway:F3}");
+            if (!slash)
+                Check(Vector3.Distance(left.position, footStart) < .01f &&
+                    Vector3.Distance(hand.position, handStart) < .01f, "loop seam in " + clip.name);
+            if (clip.name == "walk" || clip.name == "run")
+                Check(sway < .3f && stride > (clip.name == "walk" ? .12f : .25f), "stationary " + clip.name);
+            else
+                Check(reach > (slash ? .3f : .04f), "static " + clip.name);
+        }
+        motion.ShowGear(false);
+        motion.SampleClip(clips[1], .3f);
+        var foot = left.position;
+        var unarmed = hand.position;
+        motion.ShowGear(true);
+        motion.SampleClip(clips[1], .3f);
+        Check(Vector3.Distance(foot, left.position) < .0001f && Vector3.Distance(unarmed, hand.position) > .02f,
+            "equipment correction changed stride or failed to adapt arm");
+        motion.Pose(0, .5f, Vector3.zero, 0, 0, 0, 0);
+        Check(grip.gameObject.activeSelf && hips.position.y > 1, "local reference after Tripo");
+    }
+
+    static void VerifyMotion(Transform root, Animator animator, SkinnedMeshRenderer skin, Mesh baked,
+        Vector3[] rest, WarriorMotion motion)
+    {
         var left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
         var right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
         var shield = root.Find("Left grip");
