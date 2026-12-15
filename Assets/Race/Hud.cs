@@ -59,7 +59,9 @@ namespace Starfall
                 string k=trial.map.markers[i].kind;
                 if (k!="switch" && k!="upgrade" && k!="exit" && k!="heal") continue;
                 int g=trial.LockFor(i);
-                WorldHint(Project(trial.Point(i),2.53f),g>=0?Stage.Seals[g]+"  /  SEAL":
+                // Leave room above the crown of the portal and the raised amethyst.
+                float height=k=="exit" ? 5.6f : k=="upgrade" ? 2.7f : 2.3f;
+                WorldHint(Project(trial.Point(i),height)-Vector2.up*22,g>=0?Stage.Seals[g]+"  /  SEAL":
                     k=="upgrade"?"BLESSING":k=="exit"?"EXIT":"+ 2 LIFE",g>=0?Stage.Colors[g]:Paper,137,g);
             }
             foreach (var e in trial.foes)

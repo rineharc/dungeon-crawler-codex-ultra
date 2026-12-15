@@ -2,6 +2,46 @@
 
 Read [README.md](README.md) and [the verification record](docs/testing.md). The original brief is Unity-RPG-Codex-Prompt.md. The Unity project is at the repository root. All four milestones have implementations. Use silent automation for this user. Pass `-noaudio` to Unity and `-mute` to ordinary Starfall players. QA never plays audio.
 
+## Sunfall portal and shrines
+
+First Light now has a [blessing lotus](docs/gallery/sunfall/blessing-play.png), [compass seal](docs/gallery/sunfall/seal-play.png) and [exit portal](docs/gallery/sunfall/portal-play.png). Generated courses also have a [healing fountain](docs/gallery/sunfall/healing-play.png). The existing trial markers, interaction distances and gameplay effects are unchanged.
+
+Each of the [four references](docs/concepts/relics/README.md) went to Tripo Studio for one Smart Mesh P2 job and an FBX export using the Warden settings. [CourtRelic.cs](Assets/Race/Art/CourtRelic.cs) animates the crystal, compass and retraction. The water and portal use shaders timed by the stage clock. The standalone models preserve the mesh pivots. The effects run in Unity.
+
+The [relic tests](docs/testing.md#sunfall-relic-checks) passed in the editor and Linux QA player. Unity verified 24 rooms, 18 race simulations and First Light completion with retry. The Linux QA player matched all three tutorial objects and ten objects on seed 42, including checks of fountain use at full and partial health.
+
+Local outputs include the eight-second preview in `Builds/Relics/Relics.mp4`, standalone FBX, GLB and Blender archives in `Builds/Relics/`, Tripo source files and task records under `Builds/Relics/Tripo/`, and the Linux release in `Builds/Starfall-Linux-x86_64.tar.gz`.
+
+## Playable Sunfall guardians
+
+To find [both guardians](docs/gallery/sunfall/guardians.png), start **First Light** with any hero. After the countdown, walk south to the center of the room, then east into the [shortcut](docs/gallery/sunfall/shortcut.png). Generated courses use the same models. Enemy behavior, damage, collision and [attack warnings](docs/gallery/sunfall/warnings.png) keep their original timing and values.
+
+Tripo Studio built both models from the approved references. The [Sentinel](docs/concepts/sentinel/README.md) has a 67-bone rig and three Tripo clips for idle, walking and attacking. The warning follows its left gauntlet. The [Warden](docs/concepts/warden/README.md) has five rigid parts. [Warden.cs](Assets/Race/Art/Warden.cs) controls the hover, wing motion, counter-rotating rings and ruby, charge and recoil. The only Tripo jobs for the Warden were mesh generation and FBX export.
+
+Unity passed the 24-room audit, 18 race simulations, [guardian checks](docs/testing.md#sunfall-guardian-checks-on-2026-12-15) and a First Light Play Mode run with retry. Linux QA verified the overlapping warnings, five retries, hero switching, gamepad and touch. The muted release passed a fresh-profile check of Archer selection, movement, combat in the shortcut, pause and return to the title screen.
+
+Local builds include the eight-second close-up at `Builds/Guardians/Guardians.mp4` and the Linux archive at `Builds/Starfall-Linux-x86_64.tar.gz`. The standalone FBX, GLB and Blender files are in `Builds/Sentinel/Tripo/` and `Builds/Warden/Tripo/`. The Sentinel exports include the full in-place clips. The Warden exports preserve the pivots for Unity.
+
+## Playable Sunfall Archer
+
+Select **First Light → Archer** for the [new model](docs/gallery/sunfall/archer-detail.png). Hold **F** for [Quickshot](docs/gallery/sunfall/quickshot.png) and press **Q** for [Volley](docs/gallery/sunfall/volley.png). The [Archer resource](Assets/Resources/Sunfall/Archer.asset) is used in every mode. Movement, projectile hit detection, damage and cooldowns are unchanged.
+
+Tripo Studio generated the [model, Unity rig and four tracks](docs/concepts/archer/README.md). Both attacks use the opening gesture of the custom motion. Volley carries the pose through a wider sweep. The bowstring follows the hand, and the quiver sits over the [travelling cloak](docs/gallery/sunfall/archer-back.png). The shot effect starts at the bow and joins the simulated projectile path within 0.12 seconds.
+
+Unity passed the 24-room audit, 18 race simulations, all three hero rig checks and a First Light Play Mode run with retry. The Linux QA player verified equipment, animation, Quickshot placement, hero switching, retries, gamepad and touch. The muted release passed fresh-profile Archer selection, movement, combat, pause, resume and return to title.
+
+The Linux archive is `Builds/Starfall-Linux-x86_64.tar.gz`. Local builds include an eight-second [First Light capture](docs/testing.md#sunfall-archer-gameplay-checks) in `Builds/Archer/Archer.mp4`. The animated FBX, GLB and Blender files in `Builds/Archer/Tripo/` contain the body and four full in-place clips. Unity adds equipment, cloth and gameplay pose adjustments.
+
+## Playable Eclipse Mage
+
+Select **First Light → Mage** to try the [new model](docs/gallery/sunfall/mage-detail.png). Hold **C** with WASD to walk, release **C** to run, and use **F** for Moonbolt or **Q** for Nova. The [Mage resource](Assets/Resources/Sunfall/Mage.asset) is shared by all modes. Movement, damage, collision, score keys and ability timing are unchanged.
+
+Tripo Studio generated the [four views, model, Unity rig and motions](docs/concepts/mage/README.md). The Mage carries the existing crescent staff and [constellation mantle](docs/gallery/sunfall/court-detail.png). The staff rests on the floor at idle. Moonbolt uses the forward thrust of the spell clip, while Nova raises the staff through a longer sweep. Both casts can play over a walk or run.
+
+The editor passed the 24-room audit, 18 race simulations, Warrior regression checks and [Mage checks](Assets/Editor/MageRigChecks.cs). Rendered Linux QA verified the 67-bone skin, idle staff, materials, five restarts, hero switching, gamepad and touch. The [gallery](docs/gallery/sunfall/trio.png) shows the runtime heroes together.
+
+The muted Linux release passed a fresh-profile check of First Light, Mage selection, movement, pause and return to title. The updated archive is `Builds/Starfall-Linux-x86_64.tar.gz`. Local builds also include an eight-second silent [QA capture](docs/testing.md#eclipse-mage-gameplay-checks) at `Builds/Mage/Mage.mp4` and standalone animated FBX, GLB and Blender files in `Builds/Mage/Tripo/`. Those exports carry the body and full in-place clips. Unity adds the equipment and blends the poses at runtime.
+
 ## Warrior stance and desktop fullscreen
 
 On `codex/warrior-tripo`, the playable Warrior now stands with feet apart and the left boot forward. A stationary Cleave shifts his weight, lifts and plants the lead foot, then returns to idle. Walking and running retain their Tripo footfalls. The motion study and original clips are unchanged. The silent local preview at `Builds/Warrior/Warrior-Stance.mp4` shows three attacks at game speed followed by a half-speed side view.

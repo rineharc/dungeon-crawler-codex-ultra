@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a09f8a36b879a40ad93ed33f7ba50aed, type: 3}
+  m_Name: Sentinel
+  m_EditorClassIdentifier: Assembly-CSharp::Starfall.Sentinel
+  prefab: {fileID: 3447951196896097180, guid: 4daddb22c0b3a87ad858c0530c8a195e, type: 3}
+  idle: {fileID: -623603649343465320, guid: 4886a74fc90d236be8e51c65696f45e4, type: 3}
+  walk: {fileID: -623603649343465320, guid: 0998d4965120bd94e8210b518a6b9bcf, type: 3}
+  attack: {fileID: -623603649343465320, guid: 56027275b347ba91f937b8bbfa7503a9, type: 3}

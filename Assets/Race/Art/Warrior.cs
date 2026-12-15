@@ -1,6 +1,5 @@
 using UnityEngine;
 using static UnityEngine.Mathf;
-using B = UnityEngine.HumanBodyBones;
 
 namespace Starfall
 {
@@ -27,29 +26,14 @@ namespace Starfall
             var avatar=model.GetComponentInChildren<Animator>();
             rig.warrior=new WarriorMotion(model.transform,avatar,Height);
             rig.warriorClips=source;
-            rig.chest=avatar.GetBoneTransform(B.Chest);
-            rig.head=avatar.GetBoneTransform(B.Head);
-            rig.left=avatar.GetBoneTransform(B.LeftHand);
-            rig.right=avatar.GetBoneTransform(B.RightHand);
-            rig.footL=avatar.GetBoneTransform(B.LeftFoot);
-            rig.footR=avatar.GetBoneTransform(B.RightFoot);
-            rig.renderers=model.GetComponentsInChildren<Renderer>();
-            // The court is backlit. Lift the imported albedo in the game
-            // without changing the material shared with the studio scene.
-            var fill=new MaterialPropertyBlock();
-            fill.SetVector("_BaseColor",new Vector4(1.72f,1.54f,1.37f,1));
-            model.GetComponentInChildren<SkinnedMeshRenderer>().SetPropertyBlock(fill);
-            rig.restMaterials=new Material[rig.renderers.Length];
-            for (int i=0; i<rig.renderers.Length; i++) rig.restMaterials[i]=rig.renderers[i].sharedMaterial;
+            rig.BindHumanoid(avatar,new Vector4(1.72f,1.54f,1.37f,1));
+            rig.CaptureMaterials();
             return actor;
         }
     }
 
     public sealed partial class WarriorMotion
     {
-        float travelPhase, gaitSpeed, heading;
-        bool reverse;
-
         // Position the boots in the facing frame, independent of the small
         // lateral drift in the idle clip. All distances are fractions of height.
         void StandingPose(float beat)
@@ -85,29 +69,8 @@ namespace Starfall
         internal void Play(Warrior clips,float time,float dt,Vector3 velocity,
             float dash,float attack,float ward,float hurt)
         {
-            float speed=Min(Trial.Speed,velocity.magnitude);
             float charge=Sin(PI*Clamp01(1-dash));
-            if (dt>0)
-            {
-                gaitSpeed=MoveTowards(gaitSpeed,speed,dt*35);
-                if (speed>.03f)
-                {
-                    var dir=velocity.normalized;
-                    // Keep facing the aim point when circling or backing away.
-                    // Hysteresis prevents the feet flipping at a pure strafe.
-                    if (Abs(dir.z)>.12f) reverse=dir.z<0;
-                    float angle=Atan2(dir.x,dir.z)*Rad2Deg;
-                    if (reverse) angle=DeltaAngle(180,angle);
-                    heading=MoveTowardsAngle(heading,angle,dt*810);
-                }
-            }
-            float moving=SmoothStep(0,1,InverseLerp(0,1.35f,gaitSpeed));
-            float running=SmoothStep(0,1,InverseLerp(2.2f,4.35f,gaitSpeed));
-            // Distance covered by the two strides in each original Tripo
-            // take before baking out its root translation, at gameplay scale.
-            float distance=Lerp(3.137f,6.286f,running)*height/ReferenceHeight;
-            travelPhase=Repeat(travelPhase+(reverse ? -1 : 1)*speed*dt/distance,1);
-
+            Advance(dt,velocity,3.137f,6.286f);
             float beat=1-attack;
             if (moving<1)
             {
@@ -116,14 +79,7 @@ namespace Starfall
                 SampleClip(clips.idle,PingPong(time,4.3f));
                 StandingPose(beat);
             }
-            if (moving>0)
-            {
-                if (running<1) SampleClip(clips.walk,travelPhase*clips.walk.length,blend:moving);
-                if (running>0) SampleClip(clips.run,travelPhase*clips.run.length,blend:running);
-                var facing=spine.rotation;
-                Turn(hips,0,heading*moving,0);
-                spine.rotation=facing;
-            }
+            Stride(clips.walk,clips.run);
 
             // Layer the active swing over the standing step or the current gait.
             // The downswing reaches its low point while the sweep is visible.
