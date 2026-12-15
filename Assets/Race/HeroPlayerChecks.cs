@@ -16,31 +16,39 @@ namespace Starfall
                 actor=rig;
             }
             Require(actor && actor.transform.position==Stage.At(trial.player),"hero spawn");
-            bool warrior=hero==Hero.Warrior;
-            if (warrior)
+            var animator=actor.GetComponentInChildren<Animator>();
+            Require(animator && animator.avatar && animator.avatar.isValid && animator.isHuman &&
+                !animator.enabled,"playable "+hero.name+" avatar");
+            Require(actor.left==animator.GetBoneTransform(HumanBodyBones.LeftHand) &&
+                actor.right==animator.GetBoneTransform(HumanBodyBones.RightHand) &&
+                actor.footL==animator.GetBoneTransform(HumanBodyBones.LeftFoot) &&
+                actor.footR==animator.GetBoneTransform(HumanBodyBones.RightFoot),hero.name+" limb bindings");
+            if (hero==Hero.Warrior)
             {
-                var animator=actor.GetComponentInChildren<Animator>();
-                Require(animator && animator.avatar && animator.avatar.isValid && animator.isHuman &&
-                    !animator.enabled,"playable Warrior avatar");
-                Require(actor.left==animator.GetBoneTransform(HumanBodyBones.LeftHand) &&
-                    actor.right==animator.GetBoneTransform(HumanBodyBones.RightHand) &&
-                    actor.footL==animator.GetBoneTransform(HumanBodyBones.LeftFoot) &&
-                    actor.footR==animator.GetBoneTransform(HumanBodyBones.RightFoot),"Warrior limb bindings");
                 var grip=actor.right.Find("Right grip");
                 Require(actor.renderers.Length==3 && grip &&
                     System.Array.Exists(actor.renderers,r=>r.transform.parent==grip) &&
                     System.Array.Exists(actor.renderers,r=>r.transform.parent.name=="Left grip"),"Warrior gear");
             }
-            else Require(actor.renderers.Length==(hero==Hero.Archer ? 9 : 10) && actor.mid && actor.hem,
-                "hero rig "+hero.name);
+            else if (hero==Hero.Mage)
+                Require(actor.renderers.Length==4 && actor.staff && actor.staff.IsChildOf(actor.left) &&
+                    actor.orb && actor.orb.IsChildOf(actor.staff) && actor.mantle && actor.mid && actor.hem,
+                    "Mage staff, moonstone and mantle");
+            else Require(actor.renderers.Length==5 && actor.bow && actor.bow.parent==actor.left &&
+                actor.draw && actor.draw.parent==actor.bow && actor.bow.GetComponentInChildren<SkinnedMeshRenderer>() &&
+                actor.quiver && actor.quiver.parent==actor.chest && actor.mantle && actor.mid && actor.hem,
+                "Archer bow, string, quiver and cloak");
             foreach (var r in actor.renderers)
             {
                 Require(r && r.enabled && r.gameObject.activeInHierarchy,"active hero part");
                 Mesh mesh;
                 if (r is SkinnedMeshRenderer skin)
                 {
-                    Require(skin.bones.Length==(warrior ? 67 : r.transform==actor.mantle ? 3 : 2),"hero skin");
                     mesh=skin.sharedMesh;
+                    int expectedBones=r.transform==actor.mantle ? 3 :
+                        hero==Hero.Archer && r.transform.IsChildOf(actor.bow) ? 2 : 67;
+                    Require(mesh && skin.bones.Length==expectedBones && skin.bones.Length==mesh.bindposeCount &&
+                        System.Array.TrueForAll(skin.bones,b=>b),"hero skin");
                 }
                 else mesh=r.GetComponent<MeshFilter>().sharedMesh;
                 Require(mesh && mesh.vertexCount>0 && r.sharedMaterial.shader.isSupported &&
@@ -188,11 +196,17 @@ namespace Starfall
                 Require(page==Page.Count && trial.hero==hero && trial.map==map &&
                     PlayerPrefs.GetString("starfall.hero")==hero.model,"hero enters selected map");
                 Go(Page.Playing);
-                var rig=CheckPlayable(hero);
+                var rig=hero==Hero.Archer ? CheckRangedHero(hero,"entering play") : CheckPlayable(hero);
                 if (hero==Hero.Warrior)
                 {
                     yield return Lineup();
                     yield return WarriorTravel(rig);
+                }
+                else if (hero==Hero.Archer)
+                {
+                    trial.player=trial.gates[0]-Vector2.up*5.5f;
+                    stage.Update(0);
+                    yield return Study();
                 }
                 var t=trial;
                 t.player=t.Center(3)+new Vector2(-.38f,1.5f);
@@ -220,7 +234,8 @@ namespace Starfall
                 Begin(map,mode);
                 while (busy) yield return null;
                 Require(trial!=t && trial.hero==hero && trial.skillRecharge==0 && !trial.Upgraded,"retry "+hero.name);
-                CheckPlayable(hero);
+                if (hero==Hero.Archer) CheckRangedHero(hero,"retry");
+                else CheckPlayable(hero);
                 Home();
             }
             Debug.Log("STARFALL QA HEROES PASS: selection, loadouts, live skill poses and resets");

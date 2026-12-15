@@ -8,7 +8,7 @@ A single-player dungeon time trial. Choose a Mage, Warrior or Archer, learn the 
 
 1. Add the repository root as a project in Unity Hub. Open it in **6000.7.0f1** with the Linux, macOS or Windows module for your host. This was the sole editor on the build machine. The project pins URP 17.7.0, Input System 6.7.0, uGUI 2.7.0 and Test Framework 1.9.0.
 2. Open [Starfall.unity](Assets/Scenes/Starfall.unity) and press **Play**. Scene references, input actions, materials, the 24 room prefabs and audio are included. No setup command, server, Go or .NET installation is needed for offline play.
-3. Choose **First Light**, then [pick your hero](docs/gallery/sunfall/heroes.png). Move, attack and dash in the untimed practice room, or skip it with Enter or gamepad X. After the countdown go north. Pick a blessing at the violet stone. Walk around the east wall of the junction to find the Sun seal. Activate it, then follow the pulse south through the guarded shortcut or retrace the gallery. Run through the unlocked gate to the portal.
+3. Choose **First Light**, then [pick your hero](docs/gallery/sunfall/heroes.png). Move, attack and dash in the untimed practice room, or skip it with Enter or gamepad X. After the countdown go north. Pick a blessing at the violet lotus. Walk around the east wall of the junction to find the Sun seal. Activate it, then follow the pulse south through the guarded shortcut or retrace the gallery. Run through the unlocked gate to the portal.
 
 For the local Linux build, run `./Builds/Linux/Starfall.x86_64` from this workspace. Append `-mute` for a silent session. Builds are local artifacts and excluded from Git. On another machine, see [building and testing](docs/testing.md).
 
@@ -22,9 +22,9 @@ Every course starts with a choice. Click or tap a portrait, or use the arrows or
 
 | Hero | Attack | Skill | Prism blessing |
 | --- | --- | --- | --- |
-| Mage | Moonbolt fires a magic bolt | [Nova](docs/gallery/sunfall/nova.png) damages nearby foes and clears hostile shots within sight | Bolts pierce enemies |
+| [Mage](docs/concepts/mage/README.md) | Moonbolt fires a magic bolt | [Nova](docs/gallery/sunfall/nova.png) damages nearby foes and clears hostile shots within sight | Bolts pierce enemies |
 | Warrior | [Cleave](docs/gallery/sunfall/cleave.png) sweeps a 160° arc and clears incoming shots | [Aegis](docs/gallery/sunfall/ward.png) blocks all damage for 1.6 seconds | Cleave sweeps a full circle |
-| Archer | Quickshot fires fast arrows | [Volley](docs/gallery/sunfall/volley.png) spreads seven piercing arrows in a fan | Quickshot pierces enemies |
+| [Archer](docs/concepts/archer/README.md) | [Quickshot](docs/gallery/sunfall/quickshot.png) fires fast arrows | [Volley](docs/gallery/sunfall/volley.png) spreads seven piercing arrows in a fan | Quickshot pierces enemies |
 
 For any hero, choosing Windstep instead of Prism reduces dash recovery from 2.35 to 1.35 seconds. **Retry** keeps your hero and map and resets blessings and cooldowns. To try a different hero on the same map, choose **Change hero and restart** on pause or **Change hero** on results.
 
@@ -49,12 +49,18 @@ Local bests are separate by hero, exact map hash and rules version. Existing tim
 
 Use the on-screen keys for a name or seed without a keyboard. Settings cycle music and effects down to silent, switch graphics profiles and show touch controls. Gate and switch labels share a glyph and a name. The map and blessing choice leave the clock running.
 
+### Shrines and the exit
+
+In **First Light**, head north to the [violet lotus](docs/gallery/sunfall/blessing-play.png) and use it to choose a blessing. Find the [gold compass](docs/gallery/sunfall/seal-play.png) to light the Sun seal. Once the gate is open, reach the [blue portal](docs/gallery/sunfall/portal-play.png) to finish.
+
+On generated courses, [healing fountains](docs/gallery/sunfall/healing.png) restore up to two missing hearts when you approach. A full-health hero can leave the fountain for later.
+
 ### Guardians of the shortcut
 
 In **First Light**, wait for the countdown, walk south to the center of the starting room, then head east to meet [both guardians](docs/gallery/sunfall/guardians.png). The diamonds above them show remaining health. When an exclamation mark appears, watch the [red markings on the floor](docs/gallery/sunfall/warnings.png).
 
-- The masked **Sentinel** raises one gauntlet. Move outside the ring before the bar fills.
-- The winged **Warden** spreads its vanes and lights its ruby. Step sideways across the line of arrows to dodge the bolt.
+- The masked [**Sentinel**](docs/concepts/sentinel/README.md) raises one gauntlet. Move outside the ring before the bar fills.
+- The winged [**Warden**](docs/concepts/warden/README.md) spreads its vanes and lights its ruby. Step sideways across the line of arrows to dodge the bolt.
 
 ## Host a weekly competition
 
@@ -85,4 +91,4 @@ Close the editor before running Unity batch commands. Set `UNITY_EDITOR` to its 
 - [Art and sound](docs/art.md) explains procedural modeling, rig animation and audio regeneration. The included Fira Sans and Liberation Serif fonts retain their [font licenses](Assets/Resources/Fonts).
 - [PROGRESS.md](PROGRESS.md) records the verified state and next work.
 
-[Title](docs/gallery/sunfall/title.png) · [Mage close-up](docs/gallery/sunfall/mage-detail.png) · [Cloak and gate](docs/gallery/sunfall/court-detail.png) · [Switch](docs/gallery/sunfall/switch.png) · [Map](docs/gallery/sunfall/route.png) · [Touch](docs/gallery/sunfall/touch.png) · [Earlier weekly run](docs/gallery/weekly.png)
+[Title](docs/gallery/sunfall/title.png) · [Mage close-up](docs/gallery/sunfall/mage-detail.png) · [Cloak and gate](docs/gallery/sunfall/court-detail.png) · [Archer close-up](docs/gallery/sunfall/archer-detail.png) · [Switch](docs/gallery/sunfall/switch.png) · [Map](docs/gallery/sunfall/route.png) · [Touch](docs/gallery/sunfall/touch.png) · [Earlier weekly run](docs/gallery/weekly.png)

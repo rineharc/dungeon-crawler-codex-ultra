@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66e70edab48249c1a231c5e92f752a44, type: 3}
+  m_Name: Mage
+  m_EditorClassIdentifier: Assembly-CSharp::Starfall.Mage
+  prefab: {fileID: 8347938312285518770, guid: c3a3205d2b851e30eb5cec0e8f287245, type: 3}
+  idle: {fileID: -623603649343465320, guid: 899bf8783c5189b8a829993411f8015c, type: 3}
+  walk: {fileID: -623603649343465320, guid: 72fc8c8ce80574813be3dd1615567e21, type: 3}
+  run: {fileID: -623603649343465320, guid: 25da9af396194d47bb6505bf706297ab, type: 3}
+  cast: {fileID: -623603649343465320, guid: 8f9dbebad0fc36215a7747b623a8e527, type: 3}

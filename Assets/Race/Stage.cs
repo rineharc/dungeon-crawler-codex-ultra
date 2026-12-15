@@ -14,10 +14,12 @@ namespace Starfall
         public static Vector3 At(Vector2 p,float h=0) => new Vector3(p.x,h,p.y);
         readonly Camera camera;
         readonly Transform root, hero, valley;
-        readonly Transform[] rooms, actors, warnings, locks, loot;
+        readonly Transform[] rooms, actors, warnings, locks;
+        readonly CourtRelic[] relics;
         static readonly int Focus = Shader.PropertyToID("_StarfallFocus");
         readonly List<Transform> shots = new List<Transform>();
         readonly List<Transform> arrows = new List<Transform>();
+        readonly Transform bow;
         readonly HeroEffects heroEffects;
         readonly List<Transform> trails = new List<Transform>();
         readonly List<Transform> drops = new List<Transform>();
@@ -113,6 +115,7 @@ namespace Starfall
             }
 
             hero = Art.Create(t.hero.model,root);
+            if (t.hero==Hero.Archer) bow=hero.GetComponent<ArtRig>().bow;
             heroEffects = new HeroEffects(root,t);
             if (t.hero==Hero.Mage) Look.Glow(hero.GetComponent<ArtRig>().orb,Vector3.zero,"5AE9FF",.86f);
             Foot(hero,true);
@@ -137,8 +140,8 @@ namespace Starfall
                 gallery.localRotation=gate.localRotation;
                 Art.BuildGallery(gallery);
             }
-            loot = new Transform[t.used.Length];
-            for (int i=0; i<loot.Length; i++)
+            relics = new CourtRelic[t.used.Length];
+            for (int i=0; i<relics.Length; i++)
             {
                 string kind=t.map.markers[i].kind;
                 if (kind=="melee" || kind=="ranged") continue;
@@ -149,27 +152,7 @@ namespace Starfall
                 stone.Ring(Vector3.up*.026f,radius,.046f,"AE753C",48,0);
                 stone.Ring(Vector3.up*.028f,radius-.09f,.032f,color,48,.22f);
                 stone.Ring(Vector3.up*.029f,radius-.16f,.042f,"EEC582",4,.14f);
-                if (kind=="exit")
-                {
-                    for (int side=-1; side<=1; side+=2)
-                        Art.Create("pillar",baseNode).localPosition = new Vector3(2.2f*side,0,1);
-                    for (int k=0; k<12; k++)
-                    {
-                        float a = k*Mathf.PI/6;
-                        var shard = Gem(baseNode,Mint,new Vector3(Mathf.Sin(a),1.6f+Mathf.Cos(a),0),Vector3.one*.23f);
-                        shard.localRotation = Quaternion.Euler(45,k*30,45);
-                    }
-                }
-                else if (kind!="start")
-                {
-                    stone.Block(Vector3.up*.16f,1.28f,1.28f,.19f,"A57850",.055f,0,45);
-                    stone.Block(Vector3.up*.24f,1.12f,1.12f,.115f,"E9C69A",.032f,0,45);
-                    stone.Block(Vector3.up*.43f,.98f,.98f,.205f,"6F513D",.04f,0,45);
-                    stone.Block(Vector3.up*.49f,1.02f,1.02f,.065f,"F5BB69",.025f,0,45);
-                    stone.Block(Vector3.up*.51f,.82f,.82f,.035f,"463A42",.012f,0,45);
-                    loot[i] = Gem(baseNode,color,Vector3.up,new Vector3(.74f,1.28f,.74f),.48f);
-                    Look.Glow(loot[i],Vector3.zero,color,1.38f);
-                }
+                if (kind!="start") relics[i]=CourtRelic.Spawn(kind,baseNode,color);
                 stone.Attach(baseNode);
             }
             camera.orthographic = true;
@@ -278,12 +261,9 @@ namespace Starfall
                 warn.localScale=e.ranged?new Vector3(1+3*(1-e.wind/e.Delay),1,1):Vector3.one;
             }
             for (int i=0; i<locks.Length; i++) locks[i].gameObject.SetActive(!t.Open(i));
-            for (int i=0; i<loot.Length; i++)
+            for (int i=0; i<relics.Length; i++)
             {
-                if (!loot[i]) continue;
-                loot[i].gameObject.SetActive(!t.used[i]);
-                loot[i].localPosition=Vector3.up*(1.42f+Mathf.Sin(phase*2+i)*.10f);
-                loot[i].localRotation=Quaternion.Euler(0,phase*49,0);
+                if (relics[i]) relics[i].Pose(phase,t.used[i]);
             }
             int gems=0, shafts=0;
             foreach (var s in t.shots)
@@ -294,7 +274,13 @@ namespace Starfall
                     if (shafts==arrows.Count) arrows.Add(HeroEffects.Arrow(root));
                     var arrow=arrows[shafts++];
                     arrow.gameObject.SetActive(true);
-                    arrow.SetPositionAndRotation(At(s.pos,1),direction);
+                    // Form the light at the moving hand before it joins the
+                    // simulated trajectory. Never move the gameplay hitbox.
+                    float age=Trial.Shot.PlayerLifetime-s.life;
+                    float flight=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.045f,.12f,age));
+                    var origin=bow.position+bow.up*.055f;
+                    arrow.localScale=Vector3.one*Mathf.SmoothStep(0,1,age/.075f);
+                    arrow.SetPositionAndRotation(Vector3.Lerp(origin,At(s.pos,1),flight),direction);
                     continue;
                 }
                 if (gems==shots.Count) shots.Add(Gem(root,Mint,Vector3.zero,Vector3.one));

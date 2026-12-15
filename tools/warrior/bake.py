@@ -1,9 +1,10 @@
-"""Bake standalone Tripo motion FBXs to the cleaned Cinder Vigil rig with bpy."""
+"""Bake Tripo motion FBXs onto a cleaned character rig with bpy."""
 from pathlib import Path
 import argparse
 import bpy
 
-CHARACTER = Path(__file__).resolve().parents[2] / "Assets/Characters/CinderVigil"
+CHARACTERS = Path(__file__).resolve().parents[2] / "Assets/Characters"
+WARRIOR = CHARACTERS / "CinderVigil/CinderVigilWarrior.fbx"
 
 
 def import_rig(path):
@@ -12,7 +13,7 @@ def import_rig(path):
     return rig
 
 
-def bake(source, output):
+def bake(source, output, rig_path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     src = import_rig(source)
@@ -23,7 +24,7 @@ def bake(source, output):
     curves = action.layers[0].strips[0].channelbags[0].fcurves
     samples = [key.co.x for key in max(curves, key=lambda c: len(c.keyframe_points)).keyframe_points]
     assert len(samples) > 1
-    dst = import_rig(CHARACTER / "CinderVigilWarrior.fbx")
+    dst = import_rig(rig_path)
     assert dst.name == "Armature"
     assert set(src.data.bones.keys()) == set(dst.data.bones.keys())
     hip = dst.data.bones["Hips"]
@@ -37,9 +38,9 @@ def bake(source, output):
     travel = centers[-1] - centers[0]
     print(source.name, len(samples), "keys, travel", travel, "starting at", centers[0], flush=True)
     # Eliminate linear travel while preserving lateral sway and vertical
-    # bounce. The one-shot slash keeps its lunge.
+    # bounce. The one-shot attacks keep their weight shifts.
     travel.z = 0
-    if source.stem != "slash":
+    if source.stem in {"idle", "walk", "run"}:
         centers = [p - travel * (i / (len(samples) - 1)) for i, p in enumerate(centers)]
     origin = sum(centers[1:], centers[0]) / len(centers)
     origin.z = 0
@@ -78,11 +79,14 @@ def bake(source, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("clips", type=Path, nargs="+")
-    parser.add_argument("--out", type=Path, default=CHARACTER / "Tripo")
+    parser.add_argument("--rig", type=Path, default=WARRIOR,
+                        help="cleaned body FBX for the supplied motion tracks (default: Warrior)")
+    parser.add_argument("--out", type=Path, help="default: Tripo folder alongside the rig")
     args = parser.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
+    folder = args.out or args.rig.parent / "Tripo"
+    folder.mkdir(parents=True, exist_ok=True)
     for clip in args.clips:
-        target = args.out / clip.name
-        if clip.resolve() == target.resolve():
-            parser.error("Keep the original FBX separate from the baked output.")
-        bake(clip, target)
+        target = folder / clip.name
+        if target.resolve() in (clip.resolve(), args.rig.resolve()):
+            parser.error("Keep the original FBXs separate from the baked output.")
+        bake(clip, target, args.rig)

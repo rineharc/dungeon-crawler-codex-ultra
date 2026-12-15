@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90e8690b479248a2adb3bab9d30ff8bd, type: 3}
+  m_Name: Archer
+  m_EditorClassIdentifier: Assembly-CSharp::Starfall.Archer
+  prefab: {fileID: 7792784983048525648, guid: 128feb5c2dd41650badbccae616bda70, type: 3}
+  idle: {fileID: -623603649343465320, guid: df5f92eca27c5ccde942ab1383156571, type: 3}
+  walk: {fileID: -623603649343465320, guid: 6d1c93171befb0c2eb0f4e84fb33bd78, type: 3}
+  run: {fileID: -623603649343465320, guid: 238c1569541bf546487f12489a9ab512, type: 3}
+  shoot: {fileID: -623603649343465320, guid: 8e5e3593e1eaf10ae80f90b276203e7d, type: 3}

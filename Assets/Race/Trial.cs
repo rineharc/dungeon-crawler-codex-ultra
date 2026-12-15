@@ -50,6 +50,7 @@ namespace Starfall
 
         public sealed class Shot
         {
+            public const float PlayerLifetime = .8f;
             public Vector2 pos, velocity;
             public float life;
             public bool hostile;
@@ -260,7 +261,7 @@ namespace Starfall
         void Fire(Vector2 direction,bool through)
         {
             shots.Add(new Shot {pos=player,velocity=direction*(hero==Hero.Archer ? 29 : 22),
-                life=.8f,hit=through ? new HashSet<Foe>() : null});
+                life=Shot.PlayerLifetime,hit=through ? new HashSet<Foe>() : null});
         }
 
         void Damage(Foe foe,int amount)

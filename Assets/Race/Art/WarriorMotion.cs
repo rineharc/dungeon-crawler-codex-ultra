@@ -4,101 +4,16 @@ using B = UnityEngine.HumanBodyBones;
 
 namespace Starfall
 {
-    // The game clock drives the pose. The controller never moves the game root
-    // or consumes input, so pausing, trial timing and collisions stay independent.
-    public sealed partial class WarriorMotion
+    public sealed partial class WarriorMotion : TripoMotion
     {
-        public const float ReferenceHeight=1.88f;
         const float WalkDistance=1.39f, RunDistance=3.29f;
-
-        readonly Animator avatar;
-        readonly Transform root, hips, spine, chest, head, sword, shield;
-        readonly Limb leftLeg, rightLeg, leftArm, rightArm;
-        readonly Transform[] bones;
-        readonly int leftToes, rightToes;
-        readonly Quaternion[] bind;
-        readonly Quaternion[] previous;
-        readonly bool[] fingers, torso;
-        readonly Vector3 pelvis;
-        readonly float height;
+        readonly Transform sword, shield;
         float cycle, weight;
         Vector3 direction = Vector3.forward;
 
-        Transform Bone(B b) => avatar.GetBoneTransform(b);
-        Vector3 Local(Vector3 v) => root.TransformDirection(v);
-        Vector3 V(float x, float y, float z) => Local(new Vector3(x,y,z))*height;
-        void Turn(Transform bone, float pitch, float yaw, float roll) =>
-            bone.rotation = root.rotation * Quaternion.Euler(pitch,yaw,roll) *
-                Quaternion.Inverse(root.rotation) * bone.rotation;
-
-        // Two segments of fixed length. The bend plane is set by a pole, keeping
-        // both knees tracking forward and elbows outside the cuirass.
-        sealed class Limb
-        {
-            readonly Transform upper, mid;
-            public readonly Transform tip;
-            readonly float a, b;
-            public readonly Vector3 rest;
-            readonly Quaternion endRotation;
-            public Limb(WarriorMotion rig, B proximal, B joint, B end)
-            {
-                upper=rig.Bone(proximal);
-                mid=rig.Bone(joint);
-                tip=rig.Bone(end);
-                a=Vector3.Distance(upper.position,mid.position);
-                b=Vector3.Distance(mid.position,tip.position);
-                rest=Quaternion.Inverse(rig.root.rotation)*(tip.position-rig.root.position)/rig.height;
-                endRotation=Quaternion.Inverse(rig.root.rotation)*tip.rotation;
-            }
-            public void Reach(Vector3 goal, Vector3 pole, Quaternion orientation)
-            {
-                var d=goal-upper.position;
-                float span=Clamp(d.magnitude,Abs(a-b)+.0001f,(a+b)*.9999f);
-                var axis=d.normalized;
-                var bend=Vector3.ProjectOnPlane(pole,axis).normalized;
-                float along=(span*span+a*a-b*b)/(2*span);
-                var joint=axis*along+bend*Sqrt(Max(0,a*a-along*along));
-                upper.rotation=Quaternion.FromToRotation(mid.position-upper.position,joint)*upper.rotation;
-                mid.rotation=Quaternion.FromToRotation(tip.position-mid.position,axis*span-joint)*mid.rotation;
-                tip.rotation=orientation*endRotation;
-            }
-        }
-
         public WarriorMotion(Transform root, Animator avatar, float height, bool equipped=true)
+            : base(root,avatar,height,equipped,equipped)
         {
-            this.root=root;
-            this.height=height;
-            this.avatar=avatar;
-            avatar.Rebind();
-            avatar.enabled=false;
-            hips=Bone(B.Hips);
-            pelvis=hips.localPosition;
-            spine=Bone(B.Spine);
-            chest=Bone(B.Chest) ?? Bone(B.UpperChest);
-            head=Bone(B.Head);
-            leftLeg=new Limb(this,B.LeftUpperLeg,B.LeftLowerLeg,B.LeftFoot);
-            rightLeg=new Limb(this,B.RightUpperLeg,B.RightLowerLeg,B.RightFoot);
-            leftArm=new Limb(this,B.LeftUpperArm,B.LeftLowerArm,B.LeftHand);
-            rightArm=new Limb(this,B.RightUpperArm,B.RightLowerArm,B.RightHand);
-            if (equipped)
-            {
-                CloseHand(B.LeftThumbProximal,-1);
-                CloseHand(B.RightThumbProximal,1);
-            }
-            bones=hips.GetComponentsInChildren<Transform>();
-            leftToes=System.Array.IndexOf(bones,Bone(B.LeftToes));
-            rightToes=System.Array.IndexOf(bones,Bone(B.RightToes));
-            bind=new Quaternion[bones.Length];
-            previous=new Quaternion[bones.Length];
-            fingers=new bool[bones.Length];
-            torso=new bool[bones.Length];
-            for (int i=0; i<bones.Length; i++)
-            {
-                var bone=bones[i];
-                bind[i]=bone.localRotation;
-                fingers[i]=bone.parent.IsChildOf(leftArm.tip) || bone.parent.IsChildOf(rightArm.tip);
-                torso[i]=bone.IsChildOf(spine);
-            }
             if (!equipped) return;
             // Calibrate once in the open-hand coordinate frame. The grip then
             // inherits the hand's orientation, including twists during Cleave.
@@ -113,45 +28,14 @@ namespace Starfall
             Art.EquipVigil(sword,shield);
         }
 
-        // Capture relaxed fists once. The Humanoid finger groups are consecutive
-        // triples (proximal through distal) in the model's open-hand rest pose.
-        void CloseHand(B thumb, int side)
-        {
-            for(int i=1;i<=4;i++)
-            {
-                var first=(B)((int)thumb+3*i);
-                Turn(Bone(first),0,0,-side*(48+4*i));
-                Turn(Bone(first+1),0,0,-side*74);
-                Turn(Bone(first+2),0,0,-side*42);
-            }
-            Turn(Bone(thumb),15,-side*9,-side*4);
-            Turn(Bone(thumb+1),24,0,side*14);
-        }
-
-        // The Tripo clips have the same hierarchy as this model. Unity's
-        // Legacy importer preserves those local transform tracks for direct
-        // sampling on the disabled Humanoid, with no second retargeting pass.
-        public void SampleClip(AnimationClip clip, float time, bool slash=false, float blend=1, bool upperBody=false)
+        public override void SampleClip(AnimationClip clip, float time, bool slash=false, float blend=1, bool upperBody=false)
         {
             if (blend<=0) return;
-            var from=hips.localPosition;
-            if (blend<1 || upperBody)
-                for (int i=0; i<bones.Length; i++) previous[i]=bones[i].localRotation;
-
-            clip.SampleAnimation(avatar.gameObject,Clamp(time,0,clip.length));
-            if (upperBody)
-            {
-                var facing=spine.rotation;
-                hips.localPosition=from;
-                for (int i=0; i<bones.Length; i++)
-                    if (!torso[i]) bones[i].localRotation=previous[i];
-                spine.rotation=facing;
-            }
+            var from=Sample(clip,time,blend,upperBody);
             float shieldAngle=16;
             if (shield && shield.gameObject.activeSelf)
             {
-                for (int i=0; i<bones.Length; i++)
-                    if (fingers[i]) bones[i].localRotation=bind[i];
+                RestoreGrip();
                 if (slash)
                 {
                     // Tripo brings both hands together. Keep the shield out
@@ -165,12 +49,7 @@ namespace Starfall
                 }
                 else Carry();
             }
-            if (blend<1)
-            {
-                hips.localPosition=Vector3.Lerp(from,hips.localPosition,blend);
-                for (int i=0; i<bones.Length; i++)
-                    bones[i].localRotation=Quaternion.Slerp(previous[i],bones[i].localRotation,blend);
-            }
+            Blend(from,blend);
             if (shield)
             {
                 shield.position=leftArm.tip.position+V(-.012f,-.014f,.034f);

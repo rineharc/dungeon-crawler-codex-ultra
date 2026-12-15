@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using B = UnityEngine.HumanBodyBones;
 
 namespace Starfall
 {
@@ -9,16 +10,51 @@ namespace Starfall
     {
         internal string kind;
         internal Transform chest, head, mantle, left, right, footL, footR;
-        internal Vector3 chestHome, leftHome, rightHome;
         internal Renderer[] renderers;
         internal Material[] restMaterials;
         internal Warrior warriorClips;
         internal WarriorMotion warrior;
-        internal Transform skirt, staff, orb, mid, hem, bow, ponytail;
-        internal float lastPhase, gait, running;
+        internal Mage mageClips;
+        internal MageMotion mage;
+        internal Archer archerClips;
+        internal ArcherMotion archer;
+        internal Transform staff, orb, mid, hem, bow, draw, quiver;
+        internal IGuardianMotion guardian;
+        internal float lastPhase, running;
         internal bool flashed, winding;
         internal float released = -1;
         internal GameObject flare;
+
+        internal void BindHumanoid(Animator avatar, Vector4 color)
+        {
+            chest=avatar.GetBoneTransform(B.Chest);
+            head=avatar.GetBoneTransform(B.Head);
+            left=avatar.GetBoneTransform(B.LeftHand);
+            right=avatar.GetBoneTransform(B.RightHand);
+            footL=avatar.GetBoneTransform(B.LeftFoot);
+            footR=avatar.GetBoneTransform(B.RightFoot);
+            // The court is backlit. Lift the imported albedo in the game
+            // without changing the shared material or the hand-held props.
+            var fill=new MaterialPropertyBlock();
+            fill.SetVector("_BaseColor",color);
+            avatar.GetComponentInChildren<SkinnedMeshRenderer>().SetPropertyBlock(fill);
+        }
+
+        internal void BindGuardian(IGuardianMotion motion, Transform anchor, Vector3 offset, float radius)
+        {
+            guardian=motion;
+            CaptureMaterials();
+            // The warning has its own additive material and stays out of hit flashes.
+            flare=Look.Glow(anchor,offset,"FF5122",radius);
+            flare.SetActive(false);
+        }
+
+        internal void CaptureMaterials()
+        {
+            renderers=GetComponentsInChildren<Renderer>();
+            restMaterials=new Material[renderers.Length];
+            for (int i=0; i<renderers.Length; i++) restMaterials[i]=renderers[i].sharedMaterial;
+        }
     }
 
     public static partial class Art
@@ -37,7 +73,6 @@ namespace Starfall
             {
                 var cape = new GameObject(mesh.name).transform;
                 cape.SetParent(rig.chest,false);
-                cape.localPosition = pivot - rig.chestHome;
                 rig.mid = new GameObject("Sway").transform;
                 rig.hem = new GameObject("Billow").transform;
                 rig.mid.SetParent(cape,false);
@@ -67,62 +102,18 @@ namespace Starfall
 
         public static Transform Create(string kind, Transform parent)
         {
+            if (kind=="mage") return Mage.Spawn(parent);
             if (kind=="warrior") return Warrior.Spawn(parent);
-            if (!Library.TryGetValue(kind, out Piece[] model) || !model[0].mesh)
-            {
-                model = kind switch {
-                    "mage" => Eclipse(), "archer" => Archer(),
-                    "melee" => Sentinel(), "ranged" => Warden(),
-                    _ => new[] { new Piece(Prop(kind), kind, Vector3.zero) }
-                };
-                Library[kind] = model;
-            }
+            if (kind=="archer") return Archer.Spawn(parent);
+            if (kind=="melee") return Sentinel.Spawn(parent);
+            if (kind=="ranged") return Warden.Spawn(parent);
 
-            if (model.Length == 1) return model[0].Attach(parent, Vector3.zero, Relief);
-            Material shared = Weave;
-
-            var actor = new GameObject(kind);
-            actor.transform.SetParent(parent, false);
-            var rig = actor.AddComponent<ArtRig>();
-            rig.kind = kind;
-            rig.chest = model[0].Attach(actor.transform, Vector3.zero, shared);
-            rig.chestHome = model[0].pivot;
-            rig.head = model[1].Attach(rig.chest, rig.chestHome, shared);
-            rig.mantle = kind is "mage" or "archer" ? model[2].Drape(rig,shared)
-                : model[2].Attach(rig.chest, rig.chestHome, shared);
-            if (kind=="archer") PrepareArcher(rig,model,shared);
-            else
+            if (!Library.TryGetValue(kind, out var model) || !model[0].mesh)
             {
-                rig.left = model[3].Attach(rig.chest, rig.chestHome, shared);
-                rig.right = model[4].Attach(rig.chest, rig.chestHome, shared);
+                model=new[] { new Piece(Prop(kind),kind,Vector3.zero) };
+                Library[kind]=model;
             }
-            if (model.Length > 5)
-            {
-                rig.footL = model[5].Attach(actor.transform, Vector3.zero, shared);
-                rig.footR = model[6].Attach(actor.transform, Vector3.zero, shared);
-                rig.leftHome = model[5].pivot;
-                rig.rightHome = model[6].pivot;
-            }
-            if (kind == "mage")
-            {
-                rig.skirt = model[7].Attach(rig.chest,rig.chestHome,shared);
-                rig.staff = model[8].Attach(rig.left,model[3].pivot,shared);
-                rig.orb = model[9].Attach(rig.staff,model[8].pivot,shared);
-            }
-            rig.renderers = actor.GetComponentsInChildren<Renderer>();
-            // Flares have their own additive material and stay out of damage flashes.
-            if (kind == "ranged")
-                rig.flare = Look.Glow(rig.head, Vector3.zero, Fire, 1.16f);
-            if (kind == "melee")
-                rig.flare = Look.Glow(rig.head, V(0,.212f,.28f), Fire, .72f);
-            if (rig.flare) rig.flare.SetActive(false);
-            return actor.transform;
-        }
-
-        static void Stride(Transform boot, Vector3 rest, float swing, float lift)
-        {
-            boot.localPosition = rest + V(0, Mathf.Max(0, lift) * .14f, swing * .19f);
-            boot.localRotation = Quaternion.Euler(17 * swing, 0, 0);
+            return model[0].Attach(parent,Vector3.zero,Relief);
         }
 
         public static void Animate(Transform model, float phase, float run, float cast, float hurt, float power=0,
@@ -135,21 +126,18 @@ namespace Starfall
             bool flash = hurt > .48f;
             if (rig.flashed != flash)
             {
-                var tint = flash ? Look.Mat("FFE0B8", 1) : Weave;
+                var tint = flash ? Look.Mat("FFE0B8", 1) : null;
                 for (int i=0; i<rig.renderers.Length; i++)
-                    rig.renderers[i].sharedMaterial = !flash && rig.restMaterials!=null ? rig.restMaterials[i] : tint;
+                    rig.renderers[i].sharedMaterial = flash ? tint : rig.restMaterials[i];
                 rig.flashed = flash;
             }
 
-            if (rig.kind == "mage") AnimateEclipse(rig,phase,run,cast,hurt, power);
-            else if (rig.warrior!=null)
-            {
-                float dt=Mathf.Max(0,phase-rig.lastPhase);
-                rig.lastPhase=phase;
-                rig.warrior.Play(rig.warriorClips,phase,dt,velocity,dash,cast,power,hurt);
-            }
-            else if (rig.kind == "archer") AnimateArcher(rig,phase,run,cast,hurt,power);
-            else AnimateGuardian(rig,phase,run,cast,hurt);
+            float dt=Mathf.Max(0,phase-rig.lastPhase);
+            rig.lastPhase=phase;
+            if (rig.guardian!=null) AnimateGuardian(rig,phase,dt,run,cast,hurt);
+            else if (rig.mage!=null) rig.mage.Play(rig.mageClips,phase,dt,velocity,dash,cast,power,hurt);
+            else if (rig.archer!=null) rig.archer.Play(rig.archerClips,phase,dt,velocity,dash,cast,power,hurt);
+            else rig.warrior.Play(rig.warriorClips,phase,dt,velocity,dash,cast,power,hurt);
         }
     }
 }

@@ -14,13 +14,32 @@ namespace Starfall
     // uses a real monotonic clock and a local, disposable leaderboard.
     public sealed partial class StarfallGame
     {
-        bool checking, artCapture;
+        bool checking;
+        // A spent shrine now takes time to retract. Keep the foreground
+        // clear throughout staged studies, including their first frame.
+        CourtRelic[] hiddenRelics;
+        bool artCapture
+        {
+            get => hiddenRelics!=null;
+            set
+            {
+                if (value==artCapture) return;
+                if (value) hiddenRelics=FindObjectsByType<CourtRelic>(FindObjectsInactive.Exclude);
+                foreach (var relic in hiddenRelics) if (relic) relic.gameObject.SetActive(!value);
+                if (!value) hiddenRelics=null;
+            }
+        }
         void BeginChecks()
         {
             checking=true;
             Application.runInBackground=true;
             Application.logMessageReceived += FailOnError;
-            StartCoroutine(Exercise());
+            var args=Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args,"-mageMotion")>=0) StartCoroutine(MotionCapture(Hero.Mage));
+            else if (Array.IndexOf(args,"-archerMotion")>=0) StartCoroutine(MotionCapture(Hero.Archer));
+            else if (Array.IndexOf(args,"-guardianMotion")>=0) StartCoroutine(GuardianMotionCapture());
+            else if (Array.IndexOf(args,"-relicMotion")>=0) StartCoroutine(RelicMotionCapture());
+            else StartCoroutine(Exercise());
         }
         void FailOnError(string message,string trace,LogType level)
         {
@@ -42,55 +61,110 @@ namespace Starfall
 
         static bool Finite(float x) => !float.IsNaN(x) && !float.IsInfinity(x);
 
-        void CheckMage(string phase)
+        ArtRig CheckRangedHero(Hero hero,string phase)
         {
-            ArtRig mage=null;
-            foreach (var rig in FindObjectsByType<ArtRig>(FindObjectsInactive.Exclude))
+            var actor=CheckPlayable(hero);
+            Require(actor.isActiveAndEnabled && actor.name==hero.model,"active "+hero.name+" after "+phase);
+            if (hero==Hero.Mage)
             {
-                if (rig.name!="mage" && rig.kind!="mage") continue;
-                Require(!mage,"multiple active mages after "+phase);
-                mage=rig;
+                float tipHeight=actor.staff.TransformPoint(Art.StaffTip).y-actor.transform.position.y;
+                Require(Mathf.Abs(tipHeight)<.035f,$"Mage idle staff after {phase} at {tipHeight:F3}");
             }
-            Require(mage && mage.isActiveAndEnabled && mage.name=="mage" && mage.kind=="mage","active mage after "+phase);
-            Require(mage.transform.position==Stage.At(trial.player),"mage position after "+phase);
-            foreach (var bone in mage.GetComponentsInChildren<Transform>())
+            foreach (var bone in actor.GetComponentsInChildren<Transform>())
             {
                 var matrix=bone.localToWorldMatrix;
                 for (int i=0;i<16;i++) Require(Finite(matrix[i]),"invalid transform on "+bone.name);
             }
 
-            // Include the three-bone cloth in the mesh checks. Its explicit culling
-            // volume allows for wind, so take the standing height from rigid pieces.
-            var pieces=mage.renderers;
-            Require(pieces!=null && pieces.Length==10 && mage.staff && mage.orb,"incomplete mage rig");
-            Require(mage.mantle.TryGetComponent(out SkinnedMeshRenderer mantle) && mantle.bones.Length==3,"missing cloth rig");
-            float bottom=float.PositiveInfinity,top=float.NegativeInfinity;
-            foreach (var part in pieces)
+            var body=Array.Find(actor.renderers,r=>r is SkinnedMeshRenderer skin && skin.bones.Length==67)
+                as SkinnedMeshRenderer;
+            Require(body && actor.mantle.GetComponent<SkinnedMeshRenderer>(),hero.name+" body and cloth");
+            Require(body.sharedMaterial.GetTexture("_BumpMap") &&
+                body.sharedMaterial.GetTexture("_MetallicGlossMap"),hero.name+" surface maps");
+            foreach (var part in actor.renderers)
             {
-                Require(part && part.enabled && part.gameObject.activeInHierarchy,"missing mage piece");
-                var mesh=part==mantle ? mantle.sharedMesh : part.GetComponent<MeshFilter>().sharedMesh;
-                Require(mesh && mesh.vertexCount>0,"missing mesh on "+part.name);
-                var bounds=part.bounds;
-                Require(Finite(bounds.center.sqrMagnitude) && Finite(bounds.size.sqrMagnitude)
-                        && bounds.size.y>0,"invalid bounds on "+part.name);
-                if (part!=mantle)
-                {
-                    bottom=Mathf.Min(bottom,bounds.min.y);
-                    top=Mathf.Max(top,bounds.max.y);
-                }
                 var mat=part.sharedMaterial;
-                Require(mat && mat.shader && mat.shader.isSupported && mat.passCount>0
-                        && !mat.shader.name.Contains("InternalErrorShader"),"invalid shader on "+part.name);
-                Require(mat.GetTexture("_BaseMap") && mat.GetTexture("_EmissionMap")
-                        && Finite(mat.GetFloat("_Smoothness")),"invalid palette on "+part.name);
-                var ink=mat.GetColor("_BaseColor");
-                var glow=mat.GetColor("_EmissionColor");
-                for (int i=0;i<4;i++) Require(Finite(ink[i]) && Finite(glow[i]),"invalid color on "+part.name);
+                Require(mat.passCount>0 && !mat.shader.name.Contains("InternalErrorShader") &&
+                    mat.GetTexture("_BaseMap") && Finite(mat.GetFloat("_Smoothness")),hero.name+" material on "+part.name);
+                if (part!=body) Require(mat.GetTexture("_EmissionMap"),hero.name+" palette on "+part.name);
             }
-            float height=top-bottom;
-            Require(Mathf.Abs(bottom-mage.transform.position.y)<.25f && height>2.35f && height<4.5f,
-                $"mage bounds after {phase} [{bottom:F2}, {top:F2}]");
-            Debug.Log($"STARFALL QA mage after {phase} • {pieces.Length} pieces • height {height:F2}");
+
+            // Culling bounds include the whole animation range. Measure the
+            // standing body itself, independent of equipment and moving cloth.
+            var posed=new Mesh();
+            try
+            {
+                // Return unscaled vertices. TransformPoint below applies the
+                // conversion from the reference rig to gameplay height once.
+                body.BakeMesh(posed, useScale:true);
+                float bottom=float.PositiveInfinity,top=float.NegativeInfinity;
+                foreach (var p in posed.vertices)
+                {
+                    var point=body.transform.TransformPoint(p);
+                    Require(Finite(point.sqrMagnitude),"invalid hero vertex");
+                    bottom=Mathf.Min(bottom,point.y);
+                    top=Mathf.Max(top,point.y);
+                }
+                float height=top-bottom;
+                Require(Mathf.Abs(bottom-actor.transform.position.y)<.25f && height>2.25f && height<3.2f,
+                    $"{hero.name} bounds after {phase} [{bottom:F2}, {top:F2}]");
+                Debug.Log($"STARFALL QA {hero.name} after {phase} • {body.bones.Length} bones • height {height:F2}");
+            }
+            finally { Destroy(posed); }
+            return actor;
+        }
+
+        // -mageMotion and -archerMotion record the live First Light actor
+        // and effects. Step the simulation once per frame at a fixed rate.
+        IEnumerator MotionCapture(Hero hero)
+        {
+            var folder=hero.model+"-motion";
+            Directory.CreateDirectory("captures/"+folder);
+            bool archer=hero==Hero.Archer;
+            selectedHero=hero;
+            ApplyQuality(false);
+            Begin(Dungeon.Tutorial(catalog),Mode.Lesson);
+            while (busy) yield return null;
+            Go(Page.Playing);
+            artCapture=true;
+            trial.used[Array.FindIndex(trial.map.markers,m=>m.kind=="upgrade")]=true;
+            trial.player=trial.gates[0]-Vector2.up*4.55f;
+            trial.facing=new Vector2(archer ? .72f : .38f,-1).normalized;
+            stage.Update(0);
+            CheckRangedHero(hero,"motion capture");
+            const int fps=30;
+            for (int frame=0;frame<8*fps;frame++)
+            {
+                // Cut from a casting portrait at the gate to a tracking
+                // shot down the unobstructed central aisle of the atrium.
+                if (frame==120)
+                {
+                    trial.player=trial.Center(0)+Vector2.up*8.65f;
+                    trial.facing=Vector2.down;
+                    stage.Update(0);
+                }
+                float speed=frame<120 ? 0 : frame<165 ? .34f : frame<206 ? 1 : 0;
+                // Track the Archer's off-axis Quickshot during the run.
+                if (archer && frame>=165)
+                {
+                    float turn=Mathf.SmoothStep(0,.46f,(frame-165)/16f)-Mathf.SmoothStep(0,.46f,(frame-192)/13f);
+                    trial.facing=new Vector2(turn,-1).normalized;
+                }
+                trial.Step(1f/fps,(frame+1)*1000/fps,new Command {
+                    aim=trial.facing, move=Vector2.down*speed, fire=frame==36 || frame==56 || frame==185,
+                    skill=frame==84, dash=frame==206
+                });
+                stage.Update(1f/fps);
+                float yaw=frame<120 ? Mathf.SmoothStep(-12,19,frame/119f) : Mathf.SmoothStep(19,56,(frame-120)/119f);
+                view.transform.rotation=Quaternion.Euler(frame<120 ? 17 : 23,yaw,0);
+                view.orthographicSize=frame<120 ? Mathf.SmoothStep(2.1f,archer ? 3.8f : 3.4f,(frame-60)/40f) : 2.4f;
+                var center=Stage.At(trial.player,1.47f);
+                if (archer) center+=view.transform.right*(frame<120 ? .72f : .36f);
+                view.transform.position=center-view.transform.forward*34;
+                yield return Snap($"{folder}/{frame:D4}");
+            }
+            Debug.Log($"STARFALL {hero.name.ToUpperInvariant()} CAPTURE PASS: 240 frames at 30 fps");
+            Application.Quit();
         }
 
         IEnumerator MagePortrait()
@@ -102,8 +176,8 @@ namespace Starfall
                 trial.player=trial.Center(0);
                 trial.facing=Vector2.down;
                 stage.Update(0);
-                stage.Update(0); // Return to idle after moving, without advancing animation time.
-                CheckMage("entering play");
+                stage.Update(.2f); // Settle the stride after teleporting into the portrait.
+                CheckRangedHero(Hero.Mage,"entering play");
                 yield return Snap("mage");
             }
             finally
@@ -122,26 +196,54 @@ namespace Starfall
             var position=trial.player;
             var facing=trial.facing;
             var angle=view.transform.rotation;
+            bool archer=trial.hero==Hero.Archer;
+            int stone=Array.FindIndex(trial.map.markers,m=>m.kind=="upgrade");
+            bool used=trial.used[stone];
             try
             {
                 artCapture=true;
+                trial.used[stone]=true;
                 trial.facing=Vector2.up;
-                stage.Update(0);
-                view.orthographicSize=4.64f;
-                view.transform.rotation=Quaternion.Euler(33,0,0);
-                view.transform.position=Stage.At(position+Vector2.up*2.65f,1.5f)-view.transform.forward*34;
-                yield return Snap("court-detail");
+                stage.Update(.2f);
+                view.orthographicSize=archer ? 2.25f : 4.64f;
+                view.transform.rotation=Quaternion.Euler(archer ? 20 : 33,0,0);
+                view.transform.position=Stage.At(archer ? position : position+Vector2.up*2.65f,1.5f)-view.transform.forward*34;
+                yield return Snap(archer ? "archer-back" : "court-detail");
 
                 trial.facing=new Vector2(.37f,-1).normalized;
                 stage.Update(0);
                 view.orthographicSize=2.25f;
                 view.transform.rotation=Quaternion.Euler(23,0,0);
                 view.transform.position=Stage.At(position,1.44f)-view.transform.forward*34;
-                yield return Snap("mage-detail");
+                yield return Snap(archer ? "archer-detail" : "mage-detail");
+                if (archer)
+                {
+                    var aim=new Vector2(.86f,-1).normalized;
+                    var actor=CheckPlayable(Hero.Archer);
+                    for (int i=0;i<50;i++)
+                    {
+                        trial.Step(1/60f,(i+1)*1000/60,new Command { aim=aim, fire=i==0 });
+                        stage.Update(1/60f);
+                        if (i==1 || i==7)
+                        {
+                            var arrow=GameObject.Find("Quickshot");
+                            var target=i==1 ? actor.bow.position : Stage.At(trial.shots[0].pos,1);
+                            Require(arrow && Vector3.Distance(arrow.transform.position,target)<.06f,
+                                i==1 ? "Quickshot origin" : "Quickshot flight");
+                        }
+                        if (i!=5) continue;
+                        Require(trial.cast>0 && trial.shots.Count==1,"Quickshot release");
+                        view.transform.rotation=Quaternion.Euler(18,24,0);
+                        view.orthographicSize=2.15f;
+                        view.transform.position=Stage.At(position,1.35f)+view.transform.right*.94f-view.transform.forward*34;
+                        yield return Snap("quickshot");
+                    }
+                }
             }
             finally
             {
                 artCapture=false;
+                trial.used[stone]=used;
                 trial.facing=facing;
                 view.transform.rotation=angle;
                 stage.Update(0);
@@ -241,7 +343,23 @@ namespace Starfall
             yield return Snap("preview");
             Go(Page.Playing);
             yield return MagePortrait();
-            CheckGuardians();
+            GuardianChecks.Run();
+            var relics=RelicChecks.Run();
+            relics.CheckMarkers(trial);
+            yield return RelicGallery(false);
+            var start=trial.player;
+            foreach (var item in RelicChecks.Items)
+            {
+                if (item.kind=="exit" || item.kind=="heal") continue;
+                int id=Array.FindIndex(trial.map.markers,m=>m.kind==item.kind);
+                Require(id>=0,item.kind+" in First Light");
+                trial.player=trial.Point(id)-Vector2.up*4;
+                stage.Update(0);
+                stage.Update(.01f);
+                yield return Snap(item.label+"-play");
+            }
+            trial.player=start;
+            stage.Update(0);
             timer.Restart();
             var t=trial;
             int marker=Array.FindIndex(t.map.markers,m=>m.kind=="upgrade");
@@ -254,6 +372,7 @@ namespace Starfall
             t.player=t.gates[0]-Vector2.up*6;
             t.Step(.016f,5500,default);
             stage.Update(.016f);
+            relics.CheckMarkers(t);
             yield return Snap("sun-gate");
             yield return Study();
             yield return GuardianPortrait();
@@ -261,6 +380,7 @@ namespace Starfall
             t.player=t.Point(marker);
             t.Step(.016f,17933,new Command{use=true});
             stage.Update(.24f);
+            relics.CheckMarkers(t);
             yield return Snap("switch");
             t.player=t.Center(3);
             for(int i=0;i<18;i++) t.Step(.016f,20000+i*16,new Command {fire=i==16});
@@ -276,7 +396,13 @@ namespace Starfall
             }
             Require(pursuer.wind>0 && t.foes.Exists(e=>e.ranged && e.wind>0),"both warnings visible");
             yield return Snap("warnings");
-            t.player=t.Point(Array.FindIndex(t.map.markers,m=>m.kind=="exit"));
+            var portal=t.Point(Array.FindIndex(t.map.markers,m=>m.kind=="exit"));
+            t.player=portal-Vector2.up*2.72f;
+            t.facing=Vector2.up;
+            stage.Update(0);
+            stage.Update(.25f);
+            yield return Snap("portal-play");
+            t.player=portal;
             t.Step(.016f,38500,default);
             Require(t.won,"exit");
             End();
@@ -291,7 +417,8 @@ namespace Starfall
                 t=trial;
             }
             Debug.Log("STARFALL QA 5 retries including frame waits: "+restart.ElapsedMilliseconds+"ms");
-            CheckMage("five retries");
+            CheckRangedHero(Hero.Mage,"five retries");
+            relics.CheckMarkers(trial);
             yield return CheckHeroes();
             ApplyQuality(true);
             NewMap(42);
@@ -299,9 +426,26 @@ namespace Starfall
             SelectHero(Hero.Mage);
             while (busy) yield return null;
             Go(Page.Playing);
+            relics.CheckMarkers(trial);
             showMap=true;
             yield return Snap("route");
             showMap=false;
+            int spring=Array.FindIndex(trial.map.markers,m=>m.kind=="heal");
+            Require(spring>=0,"healing room on seed 42");
+            var spawn=trial.player;
+            trial.player=trial.Point(spring)-Vector2.up*4;
+            stage.Update(0);
+            stage.Update(.04f);
+            yield return Snap("healing-play");
+            trial.player=spawn;
+            stage.Update(0);
+            var visit=new Trial(catalog,trial.map);
+            visit.player=visit.Point(spring);
+            visit.Step(.016f,16,default);
+            Require(!visit.used[spring],"save fountain while at full health");
+            visit.hp-=2;
+            visit.Step(.016f,32,default);
+            Require(visit.used[spring] && visit.hp==Trial.MaxHealth,"fountain restores two hearts");
             yield return null;
             var screen=InputSystem.AddDevice<Touchscreen>();
             yield return null;
