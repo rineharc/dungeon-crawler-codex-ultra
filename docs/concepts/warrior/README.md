@@ -12,7 +12,9 @@ Each view is a separate 1024 × 1024 JPEG. The filenames match the view labels r
 
 In the main game, choose **First Light → Warrior**. Move with WASD, hold **C** to walk and release it to run. Dash with Space, hold F to use Cleave and press Q for Aegis. Use a partial stick or short touch drag for slower steps.
 
-The [gameplay resource](../../../Assets/Resources/Sunfall/Warrior.asset) references the same prefab and four Tripo clips as the study. [Warrior.cs](../../../Assets/Race/Art/Warrior.cs) scales the model to the original hero’s height. Actual distance traveled drives stride timing. The hips follow the direction of travel so the torso can stay aimed while strafing or retreating. The planted part of idle keeps the character over the compass. Cleave uses the active frames of the slash on the upper body during the existing 0.48-second attack. Dash, Aegis and hit reactions layer local adjustments over Tripo movement.
+The [gameplay resource](../../../Assets/Resources/Sunfall/Warrior.asset) references the same prefab and four Tripo clips as the study. [Warrior.cs](../../../Assets/Race/Art/Warrior.cs) scales the model to the original hero’s height. Actual distance traveled drives stride timing. The hips follow the direction of travel so the torso can stay aimed while strafing or retreating. Dash, Aegis and hit reactions layer local adjustments over Tripo movement.
+
+At rest, the Warrior stands with his left foot forward and both soles planted. Try pressing F without moving. He shifts his weight, steps into Cleave, then brings his lead foot back. The rear foot stays planted. While walking or running, Cleave follows the existing stride. Both versions use the same Tripo upper-body swing and 0.48-second timing. These adjustments apply only in gameplay, so the separate study still shows the original clip.
 
 ## Compare the animation sources
 

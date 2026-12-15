@@ -197,8 +197,67 @@ public static class WarriorRigChecks
             Check(Vector3.Distance(pause, hand.position) < .0001f && player.position == Vector3.zero,
                 "gameplay pose drift while paused");
             Debug.Log("STARFALL WARRIOR GAMEPLAY PASS: four directions, simultaneous Cleave and Aegis, pause");
+            VerifyStanding(player, left, right, time);
         }
         finally { Object.DestroyImmediate(group); }
+    }
+
+    // Measure in the player's frame so a world-space offset cannot pass as a step.
+    static void VerifyStanding(Transform player, Transform left, Transform right, float time)
+    {
+        var origin = new Vector3(5, 0, -3);
+        var facing = Quaternion.Euler(0, 72, 0);
+        player.SetPositionAndRotation(origin, facing);
+        Vector3 Foot(Transform ankle) => player.InverseTransformPoint(ankle.position);
+        void Pose(float cast)
+        {
+            Art.Animate(player, time, 0, cast, 0);
+            Check(player.position == origin && player.rotation == facing, "stationary root drift");
+        }
+
+        // Let the previous run settle, then watch a complete idle cycle.
+        const float dt = 1f / 60;
+        for (int i = 0; i < 30; i++) { time += dt; Pose(0); }
+        var startL = Foot(left);
+        var startR = Foot(right);
+        var stance = startR - startL;
+        Check(stance.x > .40f && stance.x < .78f && Mathf.Abs(stance.z) > .16f,
+            $"idle stance too narrow or square {stance}");
+        for (int i = 0; i < 90; i++)
+        {
+            time += .1f;
+            Pose(0);
+            Check(Vector3.Distance(Foot(left), startL) < .04f && Vector3.Distance(Foot(right), startR) < .04f,
+                "sliding boots during idle");
+        }
+
+        var peakL = Vector3.zero;
+        var peakR = Vector3.zero;
+        float driftL = 0, driftR = 0;
+        int frames = Mathf.CeilToInt(Hero.Warrior.interval / dt);
+        for (int i = 0; i <= frames; i++)
+        {
+            time += dt;
+            float cast = Mathf.Clamp01(1 - i * dt / Hero.Warrior.interval);
+            Pose(cast);
+            var l = Foot(left);
+            var r = Foot(right);
+            peakL = Vector3.Max(peakL, l - startL);
+            peakR = Vector3.Max(peakR, r - startR);
+            driftL = Mathf.Max(driftL, Vector3.Distance(l, startL));
+            driftR = Mathf.Max(driftR, Vector3.Distance(r, startR));
+            Pose(cast);
+            Check(Vector3.Distance(Foot(left), l) < .0001f && Vector3.Distance(Foot(right), r) < .0001f,
+                "stationary Cleave changed while paused");
+        }
+        var step = peakL.z > peakR.z ? peakL : peakR;
+        float support = peakL.z > peakR.z ? driftR : driftL;
+        Check(step.z > .14f && step.y > .04f, $"stationary Cleave missed its step {step}");
+        Check(support < .055f, $"support boot drifted {support:F3} during Cleave");
+        Check(Vector3.Distance(Foot(left), startL) < .04f && Vector3.Distance(Foot(right), startR) < .04f,
+            "stationary Cleave failed to recover its stance");
+        Debug.Log($"STARFALL WARRIOR STANCE PASS: width {stance.x:F3}, stagger {Mathf.Abs(stance.z):F3}, " +
+            $"step {step.z:F3}, lift {step.y:F3}, support drift {support:F3}");
     }
 
     static void VerifyTripo(WarriorMotion motion, Animator animator, AnimationClip[] clips)

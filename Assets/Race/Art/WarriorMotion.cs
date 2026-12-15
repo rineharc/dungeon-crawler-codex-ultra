@@ -15,6 +15,7 @@ namespace Starfall
         readonly Transform root, hips, spine, chest, head, sword, shield;
         readonly Limb leftLeg, rightLeg, leftArm, rightArm;
         readonly Transform[] bones;
+        readonly int leftToes, rightToes;
         readonly Quaternion[] bind;
         readonly Quaternion[] previous;
         readonly bool[] fingers, torso;
@@ -85,6 +86,8 @@ namespace Starfall
                 CloseHand(B.RightThumbProximal,1);
             }
             bones=hips.GetComponentsInChildren<Transform>();
+            leftToes=System.Array.IndexOf(bones,Bone(B.LeftToes));
+            rightToes=System.Array.IndexOf(bones,Bone(B.RightToes));
             bind=new Quaternion[bones.Length];
             previous=new Quaternion[bones.Length];
             fingers=new bool[bones.Length];

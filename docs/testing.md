@@ -39,6 +39,10 @@ Add `-checkWeekly` only with a **disposable** local competition at `http://127.0
 
 The editor verifies the playable prefab and four clips against the motion study. Two Warriors move together in four directions while one uses Cleave and Aegis. The test compares their foot positions throughout, checks both hand motions and confirms a paused pose stays still. The keyboard Play Mode test checks **C** walking, full speed after release, and a completed First Light run including retry.
 
+The standing check rotates the Warrior, watches both ankles through a full idle loop, then samples one Cleave at 60 Hz. It verifies stance width and stagger, lead foot lift and travel, support foot stability, recovery, pause and the player’s position. The Linux QA player repeats the step check after a backward dash.
+
+To check the desktop display preference, launch the release with `-mute` and no screen flags. A fresh profile or an old profile with only Unity’s windowed preference should open in native fullscreen. Switch to a window in **Settings**, quit and reopen to verify the choice persists. Press **F11** to restore fullscreen. A separate launch with `-screen-fullscreen 0 -screen-width 1280 -screen-height 720` should still honor the requested capture size.
+
 The Linux QA player verifies the 67-bone body, both grips, foot lift at two speeds, the [backward dash](gallery/sunfall/warrior-dash.png), [Cleave](gallery/sunfall/cleave.png), simultaneous damage and protection, and restoration of the body material after a hit.
 
 ## Sunfall hero checks on 2026-12-15

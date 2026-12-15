@@ -97,18 +97,27 @@ namespace Starfall
             }
             Require(trial.player.y-before.y>4 && trial.dash==0 && trial.recharge>0,"Warrior retreating dash");
 
-            float startHeight=actor.right.position.y, lift=0;
+            Vector3 LocalFoot(Transform foot) => actor.transform.InverseTransformPoint(foot.position);
+            var lead=LocalFoot(actor.footL);
+            var support=LocalFoot(actor.footR);
+            Require(support.x-lead.x>.4f && lead.z-support.z>.16f,"Warrior standing stance");
+            float startHeight=actor.right.position.y, lift=0, advance=0, stepLift=0;
             for (int i=0;i<40;i++)
             {
                 Tick(new Command { fire=i==0 });
                 lift=Mathf.Max(lift,actor.right.position.y-startHeight);
+                var step=LocalFoot(actor.footL)-lead;
+                advance=Mathf.Max(advance,step.z);
+                stepLift=Mathf.Max(stepLift,step.y);
+                Require(Vector3.Distance(LocalFoot(actor.footR),support)<.015f,"Warrior support foot slipped");
                 if (i==9) yield return Snap("cleave");
             }
-            Require(lift>.25f && trial.cast==0,"Warrior Cleave windup and recovery");
+            Require(lift>.25f && advance>.2f && stepLift>.06f && trial.cast==0 &&
+                Vector3.Distance(LocalFoot(actor.footL),lead)<.015f,"Warrior Cleave step and recovery");
             trial.hurt=.9f;
             for (int i=0;i<60;i++) Tick(default);
             Require(skin.sharedMaterial==steel,"Warrior material after hit flash");
-            Debug.Log($"STARFALL QA Warrior walk {walk:F2}, run {run:F2}, Cleave {lift:F2}, dash and gear passed");
+            Debug.Log($"STARFALL QA Warrior walk {walk:F2}, run {run:F2}, Cleave {lift:F2}, step {advance:F2}, rise {stepLift:F2}, dash and gear passed");
         }
 
         // The two extra actors are only for comparing proportions under the

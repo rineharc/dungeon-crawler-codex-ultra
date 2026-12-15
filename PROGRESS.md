@@ -2,6 +2,14 @@
 
 Read [README.md](README.md) and [the verification record](docs/testing.md). The original brief is Unity-RPG-Codex-Prompt.md. The Unity project is at the repository root. All four milestones have implementations. Use silent automation for this user. Pass `-noaudio` to Unity and `-mute` to ordinary Starfall players. QA never plays audio.
 
+## Warrior stance and desktop fullscreen
+
+On `codex/warrior-tripo`, the playable Warrior now stands with feet apart and the left boot forward. A stationary Cleave shifts his weight, lifts and plants the lead foot, then returns to idle. Walking and running retain their Tripo footfalls. The motion study and original clips are unchanged. The silent local preview at `Builds/Warrior/Warrior-Stance.mp4` shows three attacks at game speed followed by a half-speed side view.
+
+Desktop builds open in native borderless fullscreen. Use **F11** or **Settings → Fullscreen** to switch modes. The saved choice overrides old windowed defaults. Explicit Unity screen flags take priority for QA and custom launches.
+
+The updated Linux build and archive passed Unity checks, 18 race simulations, a 33.694-second First Light Play Mode run with retry, and rendered player QA. The measured stance was 0.565 units wide with a 0.352 stagger. The step advanced 0.352 with a 0.136 lift and no measurable support-foot drift. Silent Linux release checks on a virtual 1920×1080 display verified a fresh profile, an old windowed profile, the Settings button, F11, and a windowed relaunch.
+
 ## Playable Cinder Vigil Warrior
 
 Branch `codex/warrior-tripo` now uses the Tripo Warrior in First Light, random and seeded runs, and weekly play. The [runtime asset](Assets/Resources/Sunfall/Warrior.asset) references the same Humanoid and four clips as the [motion study](docs/concepts/warrior/README.md). The original study remains available at `ccc0341`, including the local reference toggle. Selection artwork, combat values, player collision, timing and server rules are unchanged.
@@ -12,7 +20,7 @@ Launch `./Builds/Linux/Starfall.x86_64 -mute`, choose **First Light → Warrior*
 
 Unity passed the shared clip bindings, four-direction movement, simultaneous action, pause and reference tests. The 24-room audit, three loadouts and 18 race simulations passed. Keyboard Play Mode verified the walk modifier, finished the Warrior route in 33.686 seconds, then retried. Rendered Linux QA checked grip stability, a backward dash, both footfalls, Cleave, Aegis, hit recovery, hero switching, gamepad and touch. The smaller of the two measured foot lifts was 0.30 during walking and 0.49 during running.
 
-The packaged Linux player passed a silent check of Warrior selection, First Light movement and combat, pause and return to title. Local outputs include `Builds/Starfall-Linux-x86_64.tar.gz` and an 11-second silent First Light capture from the QA player at `Builds/Warrior/Warrior-Gameplay.mp4`.
+The packaged Linux player passed a silent check of Warrior selection, First Light movement and combat, pause and return to title. The updated archive is `Builds/Starfall-Linux-x86_64.tar.gz`. The original 11-second silent First Light capture at `Builds/Warrior/Warrior-Gameplay.mp4` predates the stance change.
 
 ## Cinder Vigil Warrior motion study
 

@@ -12,6 +12,8 @@ A single-player dungeon time trial. Choose a Mage, Warrior or Archer, learn the 
 
 For the local Linux build, run `./Builds/Linux/Starfall.x86_64` from this workspace. Append `-mute` for a silent session. Builds are local artifacts and excluded from Git. On another machine, see [building and testing](docs/testing.md).
 
+The desktop game starts in borderless fullscreen at your display’s resolution. Press **F11** or choose **Settings → Fullscreen** to switch between fullscreen and a window. The game remembers your choice.
+
 **Random run** creates a new multi-room course. **Enter seed** takes a signed 32-bit integer. The map shows both Twin seals. Light them in either order. A longer side path can supply a heal.
 
 ## Choose a hero
