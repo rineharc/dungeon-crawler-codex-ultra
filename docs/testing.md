@@ -24,6 +24,8 @@ bash tools/unity.sh linux
 
 `check` runs the scene and catalog audits, five-room simulation, hero combat tests, collision probes and generated course comparisons. `play` enters Editor Play Mode and uses a virtual keyboard to follow the five-room course as the Warrior. These run without rendering. To regenerate bindings and room prefabs after modifying the catalog, save changes, close Unity and run `bash tools/unity.sh prepare`. Logs go to `Logs/`. The commands use no audio output.
 
+`check` also runs [WarriorRigChecks](../Assets/Editor/WarriorRigChecks.cs). It checks the separate study scene, Humanoid mapping, skin weights at each boot during knee flexion, model height and textures. It then exercises the 16-second loop at 30 fps, checks for root drift and invalid poses, samples floor contact and verifies both steps, dash, Cleave and Aegis. Use `bash tools/unity.sh warrior` for a standalone [visual check](concepts/warrior/README.md) on Linux.
+
 For a rendered Linux test, build the separate QA player. Run in a graphical session from a writable directory. The test writes screenshots under `captures/`, exercises virtual gamepad and multitouch input, profiles five restarts and a 90-frame sample, then quits. The `STARFALL_QA` define and automated driver are absent in ordinary player builds.
 
 ```sh

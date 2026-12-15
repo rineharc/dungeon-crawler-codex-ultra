@@ -2,6 +2,16 @@
 
 Read [README.md](README.md) and [the verification record](docs/testing.md). The original brief is Unity-RPG-Codex-Prompt.md. The Unity project is at the repository root. All four milestones have implementations. Use silent automation for this user. Pass `-noaudio` to Unity and `-mute` to ordinary Starfall players. QA never plays audio.
 
+## Cinder Vigil Warrior motion study
+
+[PR #3](https://github.com/rineharc/dungeon-crawler-codex-ultra/pull/3) merged the playable heroes at `add072c`. Branch `codex/warrior-tripo` contains a [separate Warrior study](docs/concepts/warrior/README.md). The playable heroes and existing Linux game build are unchanged. The new body uses the approved Cinder Vigil design, four Tripo views, a cleaned 67-bone Humanoid rig and URP materials. The [Unity study](Assets/Characters/CinderVigil/WarriorStudy.unity) shows the [local motion](Assets/Race/Art/WarriorMotion.cs) from two angles. All poses are computed in Unity. No Tripo animation credits were spent.
+
+Run `bash tools/unity.sh warrior` to build the study on Linux, then `./Builds/Warrior/Linux/Warrior.x86_64 -noaudio`. Space pauses, Right Arrow steps a frame, Left Shift slows playback and Escape exits. The local video is `Builds/Warrior/Warrior-Motion.mp4`. The cleaned FBX is in the project. The local Blender, GLB and FBX exports and Tripo model IDs are in the ignored `Builds/Warrior/` directory.
+
+Unity passed both knee deformation checks and sampled the full 16-second sequence. Both boots lifted independently, with approximately 1 mm of maximum floor penetration in the sampled poses. All 24 rooms, hero tests and 18 generated runs passed. Silent Linux player checks confirmed pause, single-frame advance, resume and exit. The video decoded successfully with 480 frames at 1440 × 900, 30 fps and no audio stream.
+
+Review the movement before replacing the playable Warrior. The prefab can receive imported Humanoid clips later. Check the movement from the gameplay camera and tune strafing, retreating and combined actions during integration.
+
 ## Playable Sunfall heroes
 
 [PR #2](https://github.com/rineharc/dungeon-crawler-codex-ultra/pull/2) merged the guardians at `ddf53a9`. Branch `codex/sunfall-heroes` starts at that merge. [First Light and all other modes](docs/gallery/sunfall/heroes.png) offer a choice of [three heroes](docs/gallery/sunfall/trio.png) before loading. The Cinder Vigil Warrior and Sunfall Archer join the Eclipse Mage. Each has a distinct attack, animation and six-second skill cooldown. The new sounds are synthesized by [compose.py](tools/audio/compose.py).
