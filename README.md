@@ -21,7 +21,7 @@ Every course starts with a choice. Click or tap a portrait, or use the arrows or
 | Hero | Attack | Skill | Prism blessing |
 | --- | --- | --- | --- |
 | Mage | Moonbolt fires a magic bolt | [Nova](docs/gallery/sunfall/nova.png) damages nearby foes and clears hostile shots within sight | Bolts pierce enemies |
-| Warrior | Cleave sweeps a 160° arc and clears incoming shots | [Aegis](docs/gallery/sunfall/ward.png) blocks all damage for 1.6 seconds | Cleave sweeps a full circle |
+| Warrior | [Cleave](docs/gallery/sunfall/cleave.png) sweeps a 160° arc and clears incoming shots | [Aegis](docs/gallery/sunfall/ward.png) blocks all damage for 1.6 seconds | Cleave sweeps a full circle |
 | Archer | Quickshot fires fast arrows | [Volley](docs/gallery/sunfall/volley.png) spreads seven piercing arrows in a fan | Quickshot pierces enemies |
 
 For any hero, choosing Windstep instead of Prism reduces dash recovery from 2.35 to 1.35 seconds. **Retry** keeps your hero and map and resets blessings and cooldowns. To try a different hero on the same map, choose **Change hero and restart** on pause or **Change hero** on results.
@@ -33,6 +33,7 @@ Local bests are separate by hero, exact map hash and rules version. Existing tim
 | Action | Keyboard and mouse | Gamepad | Landscape touch |
 | --- | --- | --- | --- |
 | Move | WASD or arrows | Left stick or D-pad | Left pad |
+| Walk | Hold C while moving | Tilt the left stick slightly | Drag a short distance on the left pad |
 | Attack with aim assist | Hold F | Hold RT | Hold Attack |
 | Aim and attack | Hold left mouse | Right stick | Assisted |
 | Hero skill | Q | LT | Tap Nova, Aegis or Volley |

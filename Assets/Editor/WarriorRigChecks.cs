@@ -35,6 +35,11 @@ public static class WarriorRigChecks
 
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Warrior.prefab");
         Check(prefab, "missing prefab");
+        var playable = Resources.Load<Warrior>("Sunfall/Warrior");
+        Check(playable && playable.prefab == prefab &&
+            clips.SequenceEqual(new[] { playable.idle, playable.walk, playable.run, playable.slash }),
+            "game and study must share the same rig and motion tracks");
+        VerifyGameplay();
         var model = Object.Instantiate(prefab);
         var baked = new Mesh();
         try
@@ -143,6 +148,57 @@ public static class WarriorRigChecks
                 "uneven " + gait);
             Check(running ? flight > .15f && flight < .55f : flight < .05f, gait + " support");
         }
+    }
+
+    // Compare two synchronized players. Only one uses abilities, so foot
+    // divergence reveals accidental replacement of the locomotion tracks.
+    static void VerifyGameplay()
+    {
+        var group = new GameObject("Warrior action checks");
+        try
+        {
+            var player = Art.Create(Hero.Warrior.model, group.transform);
+            var baseline = Art.Create(Hero.Warrior.model, group.transform);
+            var actor = player.GetComponentInChildren<Animator>();
+            var other = baseline.GetComponentInChildren<Animator>();
+            Transform Limb(Animator rig, HumanBodyBones bone) => rig.GetBoneTransform(bone);
+            var hand = Limb(actor, HumanBodyBones.RightHand);
+            var offhand = Limb(actor, HumanBodyBones.LeftHand);
+            var left = Limb(actor, HumanBodyBones.LeftFoot);
+            var right = Limb(actor, HumanBodyBones.RightFoot);
+            var shield = actor.transform.parent.Find("Left grip");
+            var skin = actor.GetComponentInChildren<SkinnedMeshRenderer>();
+            Check(shield && hand.Find("Right grip") && skin && skin.bones.Length == 67, "equipped gameplay rig");
+            float swing = 0, block = 0, time = 0;
+            foreach (var axis in new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left })
+            {
+                float span = 0;
+                var velocity = axis * Trial.Speed;
+                for (int i = 0; i < 75; i++)
+                {
+                    time += 1f / 60;
+                    float cast = Mathf.Clamp01(1 - (i % 30) / (60 * Hero.Warrior.interval));
+                    Art.Animate(baseline, time, 1, 0, 0, velocity: velocity);
+                    Art.Animate(player, time, 1, cast, 0, .5f, velocity);
+                    Check(Vector3.Distance(left.position, Limb(other, HumanBodyBones.LeftFoot).position) < .001f &&
+                        Vector3.Distance(right.position, Limb(other, HumanBodyBones.RightFoot).position) < .001f,
+                        "Cleave or Aegis interrupted a step");
+                    Check(Vector3.Distance(offhand.position, shield.position) < .12f, "detached shield");
+                    swing = Mathf.Max(swing, hand.position.y - Limb(other, HumanBodyBones.RightHand).position.y);
+                    block = Mathf.Max(block, offhand.position.y - Limb(other, HumanBodyBones.LeftHand).position.y);
+                    if (i > 12) span = Mathf.Max(span, Mathf.Abs(Vector3.Dot(left.position - right.position, axis)));
+                }
+                Check(span > .5f, "missing stride along " + axis);
+            }
+            Check(swing > .5f && block > .15f, "missing upper body actions");
+            Art.Animate(player, time, 1, 0, 0, velocity: Vector3.left);
+            var pause = hand.position;
+            Art.Animate(player, time, 1, 0, 0, velocity: Vector3.left);
+            Check(Vector3.Distance(pause, hand.position) < .0001f && player.position == Vector3.zero,
+                "gameplay pose drift while paused");
+            Debug.Log("STARFALL WARRIOR GAMEPLAY PASS: four directions, simultaneous Cleave and Aegis, pause");
+        }
+        finally { Object.DestroyImmediate(group); }
     }
 
     static void VerifyTripo(WarriorMotion motion, Animator animator, AnimationClip[] clips)

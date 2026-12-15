@@ -319,7 +319,7 @@ namespace Starfall
             var input=ReadCommand();
             if (page==Page.Intro)
             {
-                introMove |= input.move.sqrMagnitude>.25f;
+                introMove |= input.move.sqrMagnitude>.09f;
                 introFire |= input.fire;
                 introDash |= input.dash;
                 if (introMove && introFire && introDash) { Begin(trial.map,Mode.Lesson); return; }
@@ -350,6 +350,7 @@ namespace Starfall
         {
             var cmd=new Command { move=keys["Move"].ReadValue<Vector2>(),aim=keys["Aim"].ReadValue<Vector2>(),
                 fire=keys["Fire"].IsPressed(), dash=Press("Dash"), use=Press("Use"), skill=Press("Skill") };
+            if (keys["Walk"].IsPressed()) cmd.move=Vector2.ClampMagnitude(cmd.move,.34f);
             if (cmd.aim.sqrMagnitude>.1f) cmd.fire=true;
             if (Mouse.current!=null && Mouse.current.leftButton.isPressed && Touch.activeTouches.Count==0)
             {

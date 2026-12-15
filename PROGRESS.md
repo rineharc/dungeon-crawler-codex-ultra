@@ -2,17 +2,27 @@
 
 Read [README.md](README.md) and [the verification record](docs/testing.md). The original brief is Unity-RPG-Codex-Prompt.md. The Unity project is at the repository root. All four milestones have implementations. Use silent automation for this user. Pass `-noaudio` to Unity and `-mute` to ordinary Starfall players. QA never plays audio.
 
+## Playable Cinder Vigil Warrior
+
+Branch `codex/warrior-tripo` now uses the Tripo Warrior in First Light, random and seeded runs, and weekly play. The [runtime asset](Assets/Resources/Sunfall/Warrior.asset) references the same Humanoid and four clips as the [motion study](docs/concepts/warrior/README.md). The original study remains available at `ccc0341`, including the local reference toggle. Selection artwork, combat values, player collision, timing and server rules are unchanged.
+
+Launch `./Builds/Linux/Starfall.x86_64 -mute`, choose **First Light → Warrior** and try the practice room. Hold **C** with WASD to walk and release **C** to run. Partial gamepad or touch movement works too. Use **Space** to dash, **F** for Cleave and **Q** for Aegis. The [new lineup](docs/gallery/sunfall/trio.png) and [gameplay view](docs/gallery/sunfall/ward.png) are from the Linux QA player.
+
+[Warrior.cs](Assets/Race/Art/Warrior.cs) scales the model to 2.666 game units. Distance traveled drives the gaits. Locomotion stays active under a shortened Tripo slash timed to the 0.48-second Cleave window. Dash, shield and hit reactions use local pose adjustments. The longer idle side step stays in the study. The player’s compass remains centered during idle. In-game color compensation is confined to the body renderer.
+
+Unity passed the shared clip bindings, four-direction movement, simultaneous action, pause and reference tests. The 24-room audit, three loadouts and 18 race simulations passed. Keyboard Play Mode verified the walk modifier, finished the Warrior route in 33.686 seconds, then retried. Rendered Linux QA checked grip stability, a backward dash, both footfalls, Cleave, Aegis, hit recovery, hero switching, gamepad and touch. The smaller of the two measured foot lifts was 0.30 during walking and 0.49 during running.
+
+The packaged Linux player passed a silent check of Warrior selection, First Light movement and combat, pause and return to title. Local outputs include `Builds/Starfall-Linux-x86_64.tar.gz` and an 11-second silent First Light capture from the QA player at `Builds/Warrior/Warrior-Gameplay.mp4`.
+
 ## Cinder Vigil Warrior motion study
 
-[PR #3](https://github.com/rineharc/dungeon-crawler-codex-ultra/pull/3) merged the playable heroes at `add072c`. Branch `codex/warrior-tripo` contains a [separate Warrior study](docs/concepts/warrior/README.md). The playable heroes and existing Linux game build are unchanged. The new body uses the approved Cinder Vigil design, four Tripo views, a cleaned 67-bone Humanoid rig and URP materials. The [Unity study](Assets/Characters/CinderVigil/WarriorStudy.unity) now defaults to Tripo’s idle, walk, run and slash. All four retarget jobs succeeded on the original rig. Their [original motion FBXs](tools/warrior/source/) and [Unity-ready tracks](Assets/Characters/CinderVigil/Tripo/) are saved. No further Tripo jobs are needed to rebuild this preview.
+[PR #3](https://github.com/rineharc/dungeon-crawler-codex-ultra/pull/3) merged the playable heroes at `add072c`. Branch `codex/warrior-tripo` contains a [separate Warrior study](docs/concepts/warrior/README.md). The new body uses the approved Cinder Vigil design, four Tripo views, a cleaned 67-bone Humanoid rig and URP materials. The [Unity study](Assets/Characters/CinderVigil/WarriorStudy.unity) now defaults to Tripo’s idle, walk, run and slash. All four retarget jobs succeeded on the original rig. Their [original motion FBXs](tools/warrior/source/) and [Unity-ready tracks](Assets/Characters/CinderVigil/Tripo/) are saved. No further Tripo jobs are needed to rebuild this preview.
 
 The [bake script](tools/warrior/bake.py) centers each clip on the cleaned skeleton. The walk and run retain lateral movement and hip bounce. Run repeats its first key at the end to complete the stride. The study samples the imported transform tracks at 30 Hz. The equipped version adjusts the arm paths, grip and shield clearance. **G** toggles these changes and hides or restores the props. **T** switches to the [locally animated reference](Assets/Race/Art/WarriorMotion.cs) from `847da76`, including its dash, Cleave, Aegis and hit reaction. The local stride clock stays active when playing the Tripo version so comparison also works while paused.
 
 Build with `bash tools/unity.sh warrior` and run `./Builds/Warrior/Linux/Warrior.x86_64 -noaudio`. **1** loops walk, **2** run, **3** idle, **4** slash or Cleave. **0** restarts the selected sequence. Space pauses, Right Arrow advances 1⁄30 second, Left Shift slows playback and Escape exits. Local artifacts under the ignored `Builds/Warrior/` include `Tripo-Comparison.mp4`, `Warrior-Tripo.mp4`, the original player, source archive and videos in `Local-847da76/` and Tripo source files in `Tripo/`.
 
 Unity passed the 24-room checks, three hero loadouts, 18 seeded runs and [rig checks](Assets/Editor/WarriorRigChecks.cs). The rig checks exercised the original local sequence and sampled all four Tripo clips. The imported gait loops returned to the starting pose without moving the actor root. Both builds ran silently. The new standalone preview passed keyboard checks for the four loops, source and equipment toggles, pause, single-step, slow playback, reset and exit. Both new videos decoded completely with no audio streams.
-
-Next, review the motion before replacing the playable Warrior. The Tripo presets cover four actions. The full slash has a long windup and recovery. Gameplay integration will need timing for Cleave, the other abilities, strafing and retreating, plus a check from the game camera.
 
 ## Playable Sunfall heroes
 

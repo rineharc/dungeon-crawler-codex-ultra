@@ -8,6 +8,12 @@ The [approved Sunfall painting](../sunfall/lineup.png) defines the character. Th
 
 Each view is a separate 1024 × 1024 JPEG. The filenames match the view labels returned by Tripo. Keep all four images at their original scale and orientation. The scarf and compass clasp belong to the body. The long cape and handheld gear were left out so the arms and legs can move independently.
 
+## Play the Warrior
+
+In the main game, choose **First Light → Warrior**. Move with WASD, hold **C** to walk and release it to run. Dash with Space, hold F to use Cleave and press Q for Aegis. Use a partial stick or short touch drag for slower steps.
+
+The [gameplay resource](../../../Assets/Resources/Sunfall/Warrior.asset) references the same prefab and four Tripo clips as the study. [Warrior.cs](../../../Assets/Race/Art/Warrior.cs) scales the model to the original hero’s height. Actual distance traveled drives stride timing. The hips follow the direction of travel so the torso can stay aimed while strafing or retreating. The planted part of idle keeps the character over the compass. Cleave uses the active frames of the slash on the upper body during the existing 0.48-second attack. Dash, Aegis and hit reactions layer local adjustments over Tripo movement.
+
 ## Compare the animation sources
 
 ![The Warrior running with Tripo motion in Unity](../../gallery/sunfall/warrior-tripo.png)
@@ -19,7 +25,7 @@ bash tools/unity.sh warrior
 ./Builds/Warrior/Linux/Warrior.x86_64 -noaudio
 ```
 
-The study opens with Tripo’s idle, walk, run and slash. It repeats every 16 seconds. Select a single clip to see the entire motion, including the long idle and its side step. The main game still uses the original Warrior.
+The study opens with Tripo’s idle, walk, run and slash. It repeats every 16 seconds. Select a single clip to see the entire motion, including the long idle and its side step.
 
 | Key | Action |
 | --- | --- |

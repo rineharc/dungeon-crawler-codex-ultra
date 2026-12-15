@@ -112,7 +112,7 @@ public static class Workshop
             throw new Exception("Missing scene bindings");
         if (opened) EditorSceneManager.CloseScene(scene,true);
         var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Resources/Run.inputactions");
-        foreach (var key in new[]{"Move","Aim","Fire","Skill","Dash","Use","Pause","Accept","Back","Retry","Map"})
+        foreach (var key in new[]{"Move","Walk","Aim","Fire","Skill","Dash","Use","Pause","Accept","Back","Retry","Map"})
             if (actions == null || actions.FindAction(key)==null) throw new Exception("Missing input "+key);
         string json = Dungeon.Json(Dungeon.Generate(c,42));
         Debug.Log("STARFALL SEED 42 SHA256 "+Dungeon.Hash(json));

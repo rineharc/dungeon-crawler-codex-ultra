@@ -6,7 +6,7 @@ namespace Starfall
 {
     // The game clock drives the pose. The controller never moves the game root
     // or consumes input, so pausing, trial timing and collisions stay independent.
-    public sealed class WarriorMotion
+    public sealed partial class WarriorMotion
     {
         public const float ReferenceHeight=1.88f;
         const float WalkDistance=1.39f, RunDistance=3.29f;
@@ -17,7 +17,7 @@ namespace Starfall
         readonly Transform[] bones;
         readonly Quaternion[] bind;
         readonly Quaternion[] previous;
-        readonly bool[] fingers;
+        readonly bool[] fingers, torso;
         readonly Vector3 pelvis;
         readonly float height;
         float cycle, weight;
@@ -88,11 +88,13 @@ namespace Starfall
             bind=new Quaternion[bones.Length];
             previous=new Quaternion[bones.Length];
             fingers=new bool[bones.Length];
+            torso=new bool[bones.Length];
             for (int i=0; i<bones.Length; i++)
             {
                 var bone=bones[i];
                 bind[i]=bone.localRotation;
                 fingers[i]=bone.parent.IsChildOf(leftArm.tip) || bone.parent.IsChildOf(rightArm.tip);
+                torso[i]=bone.IsChildOf(spine);
             }
             if (!equipped) return;
             // Calibrate once in the open-hand coordinate frame. The grip then
@@ -126,14 +128,22 @@ namespace Starfall
         // The Tripo clips have the same hierarchy as this model. Unity's
         // Legacy importer preserves those local transform tracks for direct
         // sampling on the disabled Humanoid, with no second retargeting pass.
-        public void SampleClip(AnimationClip clip, float time, bool slash=false, float blend=1)
+        public void SampleClip(AnimationClip clip, float time, bool slash=false, float blend=1, bool upperBody=false)
         {
             if (blend<=0) return;
             var from=hips.localPosition;
-            if (blend<1)
+            if (blend<1 || upperBody)
                 for (int i=0; i<bones.Length; i++) previous[i]=bones[i].localRotation;
 
             clip.SampleAnimation(avatar.gameObject,Clamp(time,0,clip.length));
+            if (upperBody)
+            {
+                var facing=spine.rotation;
+                hips.localPosition=from;
+                for (int i=0; i<bones.Length; i++)
+                    if (!torso[i]) bones[i].localRotation=previous[i];
+                spine.rotation=facing;
+            }
             float shieldAngle=16;
             if (shield && shield.gameObject.activeSelf)
             {
@@ -146,7 +156,7 @@ namespace Starfall
                     float lift=SmoothStep(0,1,(time-.74f)/.46f)-SmoothStep(0,1,(time-2.12f)/.85f);
                     var left=hips.position+V(-.196f-.058f*lift,.046f+.026f*lift,.127f-.166f*lift);
                     leftArm.Reach(left,V(-.72f,-.54f,-1),root.rotation*Quaternion.Euler(-34,0,-9));
-                    shieldAngle-=41*lift;
+                    shieldAngle-=41*lift*blend;
                     float raised=SmoothStep(0,1,(time-1.1f)/.4f)-SmoothStep(0,1,(time-1.94f)/.18f);
                     Turn(rightArm.tip,26*raised,20*(1-lift),0);
                 }
