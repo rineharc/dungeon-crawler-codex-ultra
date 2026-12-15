@@ -82,6 +82,19 @@ public static class Workshop
     [MenuItem("Starfall/Verify catalog and scene")]
     public static void Verify()
     {
+        foreach (var name in new[]{"Meridian","Ravine","Travertine"})
+        {
+            var image = Resources.Load<Texture2D>("Sunfall/"+name);
+            if (!image || image.width < 1024 || image.height < 720)
+                throw new Exception("Missing or undersized Sunfall texture "+name);
+        }
+        foreach (var name in new[]{"Ashlar","Weave","Halo"})
+        {
+            var shader = Resources.Load<Shader>("Sunfall/"+name);
+            if (!shader || ShaderUtil.ShaderHasError(shader))
+                throw new Exception("Missing or invalid Sunfall shader "+name);
+        }
+        Debug.Log("STARFALL SUNFALL PASS: 3 textures and 3 shaders");
         var c = Catalog;
         Dungeon.ValidateCatalog(c);
         foreach (var d in c.designs)

@@ -4,6 +4,14 @@ namespace Starfall
 {
     public sealed partial class StarfallGame
     {
+        void Frame(Rect r)
+        {
+            Box(r,Night,.9f,2);
+            Box(r,"D9AB6D",.7f,2,1);
+            Line(r.center.x-24,r.yMax-1,48);
+            Diamond(r.center.x,r.yMax-1,6,Amber);
+        }
+
         void Badge(Vector2 p,string label,string color,float width=104)
         {
             if (p.x < -60 || p.y < 0 || p.x>w+60 || p.y>h) return;
@@ -43,7 +51,7 @@ namespace Starfall
             for (int i=0;i<trial.gates.Length;i++)
             {
                 if (trial.Open(i)) continue;
-                WorldHint(Project(trial.gates[i],2.85f),Stage.Seals[i]+"  /  LOCK",Stage.Colors[i],137,i);
+                WorldHint(Project(trial.gates[i],4.7f),Stage.Seals[i]+"  /  LOCK",Stage.Colors[i],137,i);
             }
             for (int i=0;i<trial.used.Length;i++)
             {
@@ -76,27 +84,27 @@ namespace Starfall
                 if (touch) TouchControls();
                 return;
             }
-            Box(new Rect(20,20,250,87),Night,.94f,7);
+            Frame(new Rect(18,15,228,68));
             for (int i=0;i<Trial.MaxHealth;i++)
             {
-                Diamond(48+30*i,47,16,i<trial.hp?"FD7C71":"455271");
-                if (i<trial.hp) Diamond(48+30*i,47,8,"FFD7AB",1.5f);
+                Diamond(42+27*i,37,14,i<trial.hp?"E06E53":"565D5C");
+                if (i<trial.hp) Diamond(42+27*i,37,7,"FFD7AB",1.5f);
             }
-            Write($"{trial.hp}/{Trial.MaxHealth}",211,31,49,31,17);
+            Write($"{trial.hp}/{Trial.MaxHealth}",191,22,49,31,17);
             float ready=1-trial.recharge/trial.Cooldown;
-            Box(new Rect(38,78,136,8),"384260",1,3);
-            if (ready>.01f) Box(new Rect(38,78,136*ready,8),Turquoise,1,3);
-            Write(trial.recharge>0?trial.recharge.ToString("0.0")+"s":"DASH",180,65,75,33,16,Turquoise);
-            if (trial.Upgraded) Badge(new Vector2(101,130),trial.swift?"WINDSTEP":"PRISM","D4B4FF",158);
-            Box(new Rect(w/2-167,20,334,85),Night,.94f,7);
-            Write(GameType,w/2-161,24,322,29,14,Amber);
-            Write(TimeText(trial.ms),w/2-149,45,298,54,36);
+            Box(new Rect(35,61,134,5),"465C5C",1,1);
+            if (ready>.01f) Box(new Rect(35,61,134*ready,5),Turquoise,1,1);
+            Write(trial.recharge>0?trial.recharge.ToString("0.0")+"s":"DASH",171,46,70,33,15,Turquoise);
+            if (trial.Upgraded) Badge(new Vector2(80,107),trial.swift?"WINDSTEP":"PRISM","D4B4FF",124);
+            Frame(new Rect(w/2-116,13,232,57));
+            Write(GameType,w/2-110,14,220,22,13,Amber);
+            Write(TimeText(trial.ms),w/2-112,30,224,38,26);
             if (mode==Mode.Ranked)
                 Badge(new Vector2(w/2,125),"Pause or leave to convert to practice",Amber,318);
-            Box(new Rect(w-303,20,283,65),Night,.94f,7);
-            Write(trial.total==trial.switches?"Reach the exit":$"SEALS   {trial.switches} / {trial.total}",w-296,28,137,48,17,Amber);
-            HUDButton("Map",w-157,30,69,()=>showMap=!showMap);
-            HUDButton("II",w-80,30,50,Pause);
+            Frame(new Rect(w-285,15,267,59));
+            Write(trial.total==trial.switches?"Reach the exit":$"SEALS   {trial.switches} / {trial.total}",w-282,21,129,48,17,Amber);
+            HUDButton("Map",w-152,22,67,()=>showMap=!showMap);
+            HUDButton("II",w-79,22,52,Pause);
             bool mapOpen=showMap || keys["Map"].IsPressed();
             if (mapOpen) MapView();
             else
@@ -138,7 +146,8 @@ namespace Starfall
         {
             var r=new Rect(x,y,width,45);
             if (page==Page.Playing) buttons.Add((r,action));
-            Box(r,"31425F",1,5);
+            Box(r,"244145",1,2);
+            Box(r,"BA9B66",.55f,2,1);
             Write(s,x,y,width,45,18);
         }
         void Disc(Vector2 p,float size,string text,string ink)
@@ -162,7 +171,7 @@ namespace Starfall
             var here=Trial.RoomAt(trial.map,trial.player);
             if (here<0) return;
             var mid=new Vector2(w-108,176);
-            Box(new Rect(mid.x-86,mid.y-81,174,164),Night,.89f,8);
+            Frame(new Rect(mid.x-86,mid.y-83,176,164));
             Diagram(mid,29,trial.Center(here),true);
         }
         void MapView()
@@ -195,7 +204,7 @@ namespace Starfall
             {
                 var p=Pos(trial.Center(i));
                 if (!Inside(p)) continue;
-                Box(new Rect(p.x-size*.36f,p.y-size*.36f,size*.72f,size*.72f),"3C536E",1,2);
+                Box(new Rect(p.x-size*.36f,p.y-size*.36f,size*.72f,size*.72f),"385457",1,2);
             }
             for (int i=0;i<trial.gates.Length;i++)
             {

@@ -14,7 +14,7 @@ namespace Starfall
     // uses a real monotonic clock and a local, disposable leaderboard.
     public sealed partial class StarfallGame
     {
-        bool checking;
+        bool checking, artCapture;
         void BeginChecks()
         {
             checking=true;
@@ -40,10 +40,119 @@ namespace Starfall
             Destroy(texture);
         }
 
+        static bool Finite(float x) => !float.IsNaN(x) && !float.IsInfinity(x);
+
+        void CheckMage(string phase)
+        {
+            ArtRig mage=null;
+            foreach (var rig in FindObjectsByType<ArtRig>(FindObjectsInactive.Exclude))
+            {
+                if (rig.name!="mage" && rig.kind!="mage") continue;
+                Require(!mage,"multiple active mages after "+phase);
+                mage=rig;
+            }
+            Require(mage && mage.isActiveAndEnabled && mage.name=="mage" && mage.kind=="mage","active mage after "+phase);
+            Require(mage.transform.position==Stage.At(trial.player),"mage position after "+phase);
+            foreach (var bone in mage.GetComponentsInChildren<Transform>())
+            {
+                var matrix=bone.localToWorldMatrix;
+                for (int i=0;i<16;i++) Require(Finite(matrix[i]),"invalid transform on "+bone.name);
+            }
+
+            // Include the three-bone cloth in the mesh checks. Its explicit culling
+            // volume allows for wind, so take the standing height from rigid pieces.
+            var pieces=mage.renderers;
+            Require(pieces!=null && pieces.Length==10 && mage.staff && mage.orb,"incomplete mage rig");
+            Require(mage.mantle.TryGetComponent(out SkinnedMeshRenderer mantle) && mantle.bones.Length==3,"missing cloth rig");
+            float bottom=float.PositiveInfinity,top=float.NegativeInfinity;
+            foreach (var part in pieces)
+            {
+                Require(part && part.enabled && part.gameObject.activeInHierarchy,"missing mage piece");
+                var mesh=part==mantle ? mantle.sharedMesh : part.GetComponent<MeshFilter>().sharedMesh;
+                Require(mesh && mesh.vertexCount>0,"missing mesh on "+part.name);
+                var bounds=part.bounds;
+                Require(Finite(bounds.center.sqrMagnitude) && Finite(bounds.size.sqrMagnitude)
+                        && bounds.size.y>0,"invalid bounds on "+part.name);
+                if (part!=mantle)
+                {
+                    bottom=Mathf.Min(bottom,bounds.min.y);
+                    top=Mathf.Max(top,bounds.max.y);
+                }
+                var mat=part.sharedMaterial;
+                Require(mat && mat.shader && mat.shader.isSupported && mat.passCount>0
+                        && !mat.shader.name.Contains("InternalErrorShader"),"invalid shader on "+part.name);
+                Require(mat.GetTexture("_BaseMap") && mat.GetTexture("_EmissionMap")
+                        && Finite(mat.GetFloat("_Smoothness")),"invalid palette on "+part.name);
+                var ink=mat.GetColor("_BaseColor");
+                var glow=mat.GetColor("_EmissionColor");
+                for (int i=0;i<4;i++) Require(Finite(ink[i]) && Finite(glow[i]),"invalid color on "+part.name);
+            }
+            float height=top-bottom;
+            Require(Mathf.Abs(bottom-mage.transform.position.y)<.25f && height>2.35f && height<4.5f,
+                $"mage bounds after {phase} [{bottom:F2}, {top:F2}]");
+            Debug.Log($"STARFALL QA mage after {phase} • {pieces.Length} pieces • height {height:F2}");
+        }
+
+        IEnumerator MagePortrait()
+        {
+            var position=trial.player;
+            var facing=trial.facing;
+            try
+            {
+                trial.player=trial.Center(0);
+                trial.facing=Vector2.down;
+                stage.Update(0);
+                stage.Update(0); // Return to idle after moving, without advancing animation time.
+                CheckMage("entering play");
+                yield return Snap("mage");
+            }
+            finally
+            {
+                trial.player=position;
+                trial.facing=facing;
+                stage.Update(0);
+                stage.Update(0);
+            }
+        }
+
+        // Close views for reviewing the actual runtime model and materials.
+        // The normal gameplay captures above and below always include the HUD.
+        IEnumerator Study()
+        {
+            var position=trial.player;
+            var facing=trial.facing;
+            var angle=view.transform.rotation;
+            try
+            {
+                artCapture=true;
+                trial.facing=Vector2.up;
+                stage.Update(0);
+                view.orthographicSize=4.64f;
+                view.transform.rotation=Quaternion.Euler(33,0,0);
+                view.transform.position=Stage.At(position+Vector2.up*2.65f,1.5f)-view.transform.forward*34;
+                yield return Snap("court-detail");
+
+                trial.facing=new Vector2(.37f,-1).normalized;
+                stage.Update(0);
+                view.orthographicSize=2.25f;
+                view.transform.rotation=Quaternion.Euler(23,0,0);
+                view.transform.position=Stage.At(position,1.44f)-view.transform.forward*34;
+                yield return Snap("mage-detail");
+            }
+            finally
+            {
+                artCapture=false;
+                trial.facing=facing;
+                view.transform.rotation=angle;
+                stage.Update(0);
+            }
+        }
+
         IEnumerator Exercise()
         {
             Directory.CreateDirectory("captures");
-            yield return new WaitForSecondsRealtime(1.5f);
+            ApplyQuality(false);
+            yield return new WaitForSecondsRealtime(3.5f);
             yield return Snap("title");
             Require(buttons.Count>=5,"title");
             var pad=InputSystem.AddDevice<Gamepad>();
@@ -74,6 +183,7 @@ namespace Starfall
             stage.Update(.01f,1);
             yield return Snap("preview");
             Go(Page.Playing);
+            yield return MagePortrait();
             timer.Restart();
             var t=trial;
             int marker=Array.FindIndex(t.map.markers,m=>m.kind=="upgrade");
@@ -87,6 +197,7 @@ namespace Starfall
             t.Step(.016f,5500,default);
             stage.Update(.016f);
             yield return Snap("sun-gate");
+            yield return Study();
             marker=Array.FindIndex(t.map.markers,m=>m.kind=="switch");
             t.player=t.Point(marker);
             t.Step(.016f,17933,new Command{use=true});
@@ -111,13 +222,14 @@ namespace Starfall
                 t=trial;
             }
             Debug.Log("STARFALL QA 5 retries including frame waits: "+restart.ElapsedMilliseconds+"ms");
+            CheckMage("five retries");
+            ApplyQuality(true);
             NewMap(42);
             while (busy) yield return null;
             Go(Page.Playing);
             showMap=true;
             yield return Snap("route");
             showMap=false;
-            ApplyQuality(true);
             yield return null;
             var screen=InputSystem.AddDevice<Touchscreen>();
             yield return null;

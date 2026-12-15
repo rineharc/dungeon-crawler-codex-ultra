@@ -4,15 +4,14 @@ using UnityEngine;
 
 namespace Starfall
 {
-    // Geometry stores a palette coordinate per facet. One URP material works for
-    // all props and actors, including facets that need to shine in shadow.
+    // Actors and carved architecture share color and emission lookup textures.
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static partial class Art
     {
         const int Size = 64;
         static readonly Dictionary<(string, int), Vector2> Swatches = new Dictionary<(string, int), Vector2>();
         static Texture2D ink, light;
-        static Material material;
+        static Material material, relief, weave;
         static bool dirty;
 
         static Texture2D Sheet(string label) => new Texture2D(Size, Size, TextureFormat.RGBA32, false)
@@ -27,6 +26,8 @@ namespace Starfall
             light = Sheet("Starfall luminescence");
             Swatches.Clear();
             material = null;
+            relief = null;
+            weave = null;
         }
 
         // Call before assigning Palette so all new paint is uploaded together.
@@ -49,6 +50,38 @@ namespace Starfall
             Swatches.Add(key, uv);
             dirty = true;
             return uv;
+        }
+
+        static Material Weave
+        {
+            get
+            {
+                var palette=Palette;
+                if (!weave)
+                {
+                    weave=new Material(Resources.Load<Shader>("Sunfall/Weave")) {name="Eclipse silk"};
+                    weave.SetTexture("_BaseMap",palette.GetTexture("_BaseMap"));
+                    weave.SetTexture("_EmissionMap",light);
+                    weave.SetTexture("_Grain",Resources.Load<Texture2D>("Sunfall/Travertine"));
+                }
+                return weave;
+            }
+        }
+
+        public static Material Relief
+        {
+            get
+            {
+                var palette=Palette;
+                if (!relief)
+                {
+                    relief=new Material(Look.Limestone) { name="Sunfall carvings" };
+                    relief.EnableKeyword("_ORNAMENT");
+                    relief.SetTexture("_Swatches",palette.GetTexture("_BaseMap"));
+                    relief.SetTexture("_Glow",light);
+                }
+                return relief;
+            }
         }
 
         public static Material Palette

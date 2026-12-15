@@ -2,24 +2,26 @@
 
 All models and sounds are original. The project includes the source and the finished audio files. Playing or building the game needs no modeling software, synthesizer, network access or asset downloads.
 
-## Modeling and animation
+## Sunfall in Unity
 
-[Carving.cs](../Assets/Race/Art/Carving.cs) builds closed, flat-shaded meshes from elliptical sections, tapered rods and ridged diamonds. [Characters.cs](../Assets/Race/Art/Characters.cs) and [Relics.cs](../Assets/Race/Art/Relics.cs) hold the actual shapes and colors. Edit the dimensions there and enter Play mode to rebuild them. Local +Y is up and +Z is forward. The origin sits on the ground.
+The [Sun Gate screenshot](gallery/sunfall/sun-gate.png) uses the regular 48° orthographic camera. The [cape](gallery/sunfall/court-detail.png) and [front view](gallery/sunfall/mage-detail.png) use closer inspection cameras in the QA player with its HUD hidden. All three show the same animated model. The title uses a separate [solo painting](gallery/sunfall/title.png).
 
-| Model | Visual cue | Triangles | Parts |
-|---|---|---:|---:|
-| Mage | Teal hood, paired cyan eyes, split veil | 1,022 | 7 |
-| Pursuer | Horns, large fists, swept orange brow | 788 | 7 |
-| Ranged warden | Single sun eye, rotating dial, raised wings | 444 | 5 |
-| Pillar | Brass star and carved panels | 416 | 1 |
-| Brazier | Three flame facets | 184 | 1 |
-| Fern | Eleven alternating leaves | 128 | 1 |
-| Crystal | Three turquoise points | 114 | 1 |
-| Rubble | Broken lintel with new growth | 104 | 1 |
+The [selected concept](concepts/sunfall/README.md) guides this pass. The Eclipse mage is the sole playable character. Her height, clothing and staff affect the rendering only. Movement, aiming, collision, cooldowns, room grids and trial rules are unchanged.
 
-[Art.cs](../Assets/Race/Art/Art.cs) maps colors to the centers of texels in two point-filtered 64 × 64 textures. One supplies base color, the other emission. When adding scenery, call `Art.Paint(hex, glow)` for the UV of each face before reading `Art.Palette` to commit the new colors. Reuse colors across rooms. The sheets hold 4,096 color and glow pairs.
+### Mage and animation
 
-[ArtRig.cs](../Assets/Race/Art/ArtRig.cs) reuses meshes across instances. Each character has separate rigid parts with pivots at the joints. The chest carries the head, mantle and arms. The walking boots move independently below it. The ranged warden levitates, rotates its dial and lifts its pinions before release. `Stage` calls `Art.Animate` with simulation time, movement, casting and damage values. All transforms are visual. The gameplay grid owns collision.
+- [Eclipse.cs](../Assets/Race/Art/Eclipse.cs) defines the ten pieces of the mage, including the moonstone, crescent and boots. Local +Y is up and +Z is forward. The origin is on the floor.
+- [EclipseCloth.cs](../Assets/Race/Art/EclipseCloth.cs) shapes the cowl, face, ivory gown, layered robe and constellation pattern. [Carving.cs](../Assets/Race/Art/Carving.cs) samples curved panels, assigns three bone weights from collar to hem, and stores texture coordinates in the rest pose. The embroidered stars deform with the mantle.
+- [EclipseMotion.cs](../Assets/Race/Art/EclipseMotion.cs) handles breathing, casting, stride, fabric movement, the staff and hit response. [ArtRig.cs](../Assets/Race/Art/ArtRig.cs) shares the meshes across runs and drives animation from the simulation clock.
+- [Characters.cs](../Assets/Race/Art/Characters.cs) defines the existing pursuer and ranged warden. They retain their original telegraphs.
+
+### Court and materials
+
+[Chamber.cs](../Assets/Race/Chamber.cs) uses the walkable grid to place beveled limestone blocks, brass compass lines and vegetation. Each room has a textured [masonry mesh](../Assets/Race/Ashlar.cs), a separate mesh for the inlaid lines and leaves, and reusable [prop geometry](../Assets/Race/Art/Relics.cs). The [gate](../Assets/Race/Art/SunGate.cs) has a dial on both faces. The [arcades](../Assets/Race/Art/Gallery.cs) remain after the lock opens.
+
+The [Sunfall resources](../Assets/Resources/Sunfall) include three shaders. Ashlar combines local stone grain with a coarser weathering pattern, shading close to walls and a cutaway around the mage. Weave lights the folds and gold trim. Halo draws the light around the moonstone, braziers and pickups. [Art.cs](../Assets/Race/Art/Art.cs) supplies two point-filtered 64 × 64 textures for up to 4,096 color and emission pairs.
+
+The [texture prompts](concepts/sunfall/textures.md) document the generated title painting, travertine and distant valley. All three PNGs ship locally. **Detailed** uses the full architecture, overhanging vines, antialiasing and color grading. **Light** keeps the mage and gate, uses simpler decorative meshes, skips the smallest props and post-processing, and renders at 75% resolution.
 
 ## Music and effects
 

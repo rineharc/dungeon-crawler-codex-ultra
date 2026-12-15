@@ -52,7 +52,13 @@ namespace Starfall
             }
         }
 
-        public void Attach(Transform root)
+        public void Inlay(Vector3 a, Vector3 b, float startWidth, float endWidth, string hex, float glow=0)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up,b-a).normalized*.5f;
+            Quad(a-side*startWidth,b-side*endWidth,b+side*endWidth,a+side*startWidth,Art.Paint(hex,glow));
+        }
+
+        public void Attach(Transform root,bool cast=true)
         {
             var m = new Mesh {name = root.name, indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16};
             m.SetVertices(vertices);
@@ -62,7 +68,9 @@ namespace Starfall
             m.RecalculateBounds();
             m.UploadMeshData(true);
             root.gameObject.AddComponent<MeshFilter>().sharedMesh = m;
-            root.gameObject.AddComponent<MeshRenderer>().sharedMaterial = Art.Palette;
+            var renderer=root.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=Art.Palette;
+            if (!cast) renderer.shadowCastingMode=ShadowCastingMode.Off;
             root.gameObject.AddComponent<OwnedMesh>().mesh = m;
         }
     }
