@@ -10,7 +10,9 @@ namespace Starfall
         internal string kind;
         internal Transform chest, head, mantle, left, right, footL, footR;
         internal Vector3 chestHome, leftHome, rightHome;
-        internal MeshRenderer[] renderers;
+        internal Renderer[] renderers;
+        internal Transform skirt, staff, orb, mid, hem;
+        internal float lastPhase, gait, running;
         internal bool flashed;
     }
 
@@ -20,10 +22,29 @@ namespace Starfall
         {
             public readonly Mesh mesh;
             public readonly Vector3 pivot;
-            public Piece(Carving part, string name, Vector3 origin)
+            public Piece(Carving part, string name, Vector3 origin, bool drape = false)
             {
-                mesh = part.Bake(name, origin);
+                mesh = part.Bake(name, origin, drape);
                 pivot = origin;
+            }
+
+            public Transform Drape(ArtRig rig, Material shared)
+            {
+                var cape = new GameObject(mesh.name).transform;
+                cape.SetParent(rig.chest,false);
+                cape.localPosition = pivot - rig.chestHome;
+                rig.mid = new GameObject("Sway").transform;
+                rig.hem = new GameObject("Billow").transform;
+                rig.mid.SetParent(cape,false);
+                rig.hem.SetParent(cape,false);
+                var silk = cape.gameObject.AddComponent<SkinnedMeshRenderer>();
+                silk.sharedMesh = mesh;
+                silk.sharedMaterial = shared;
+                silk.bones = new[] { cape, rig.mid, rig.hem };
+                silk.rootBone = cape;
+                silk.quality = SkinQuality.Bone4;
+                silk.localBounds = new Bounds(V(0,-.92f,-.44f), V(2.5f,3,3.6f));
+                return cape;
             }
 
             public Transform Attach(Transform parent, Vector3 offset, Material shared)
@@ -48,8 +69,8 @@ namespace Starfall
                 Library[kind] = model;
             }
 
-            Material shared = Palette;
-            if (model.Length == 1) return model[0].Attach(parent, Vector3.zero, shared);
+            if (model.Length == 1) return model[0].Attach(parent, Vector3.zero, Relief);
+            Material shared = kind=="mage" ? Weave : Palette;
 
             var actor = new GameObject(kind);
             actor.transform.SetParent(parent, false);
@@ -58,7 +79,7 @@ namespace Starfall
             rig.chest = model[0].Attach(actor.transform, Vector3.zero, shared);
             rig.chestHome = model[0].pivot;
             rig.head = model[1].Attach(rig.chest, rig.chestHome, shared);
-            rig.mantle = model[2].Attach(rig.chest, rig.chestHome, shared);
+            rig.mantle = kind == "mage" ? model[2].Drape(rig,shared) : model[2].Attach(rig.chest, rig.chestHome, shared);
             rig.left = model[3].Attach(rig.chest, rig.chestHome, shared);
             rig.right = model[4].Attach(rig.chest, rig.chestHome, shared);
             if (model.Length > 5)
@@ -68,7 +89,13 @@ namespace Starfall
                 rig.leftHome = model[5].pivot;
                 rig.rightHome = model[6].pivot;
             }
-            rig.renderers = actor.GetComponentsInChildren<MeshRenderer>();
+            if (kind == "mage")
+            {
+                rig.skirt = model[7].Attach(rig.chest,rig.chestHome,shared);
+                rig.staff = model[8].Attach(rig.left,model[3].pivot,shared);
+                rig.orb = model[9].Attach(rig.staff,model[8].pivot,shared);
+            }
+            rig.renderers = actor.GetComponentsInChildren<Renderer>();
             return actor.transform;
         }
 
@@ -87,9 +114,15 @@ namespace Starfall
             bool flash = hurt > .48f;
             if (rig.flashed != flash)
             {
-                var tint = flash ? Look.Mat("FFE0B8", 1) : Palette;
-                foreach (MeshRenderer part in rig.renderers) part.sharedMaterial = tint;
+                var tint = flash ? Look.Mat("FFE0B8", 1) : rig.kind=="mage" ? Weave : Palette;
+                foreach (Renderer part in rig.renderers) part.sharedMaterial = tint;
                 rig.flashed = flash;
+            }
+
+            if (rig.kind == "mage")
+            {
+                AnimateEclipse(rig,phase,run,cast,hurt);
+                return;
             }
 
             float breath = Mathf.Sin(phase * 3.7f), ripple = Mathf.Sin(phase * 5.5f + .4f);
@@ -107,19 +140,17 @@ namespace Starfall
                 return;
             }
 
-            bool brute = rig.kind == "melee";
-            float gait = phase * (brute ? 10 : 15);
+            float gait = phase * 10;
             float swing = Mathf.Sin(gait) * run, lift = Mathf.Cos(gait) * run;
-            float lean = run * 11 - hurt * 16 - cast * (brute ? 17 : 7);
+            float lean = run * 11 - hurt * 16 - cast * 17;
             float bob = .021f * breath + Mathf.Abs(lift) * .085f - hurt * .055f;
             rig.chest.localPosition = rig.chestHome + V(.025f * swing, bob, -.04f * hurt);
             rig.chest.localRotation = Quaternion.Euler(lean, -8 * swing - 11 * cast, 3 * swing);
             rig.head.localRotation = Quaternion.Euler(-lean * .58f + 2 * breath, 7 * swing + 10 * cast, 2 * ripple);
             rig.mantle.localRotation = Quaternion.Euler(6 * ripple + run * 26, 6 * swing, 3 * breath);
 
-            float raise = brute ? 109 : 75;
-            rig.left.localRotation = Quaternion.Euler(27 * swing - (brute ? 75 : 14) * cast, 0, -7 - 15 * cast);
-            rig.right.localRotation = Quaternion.Euler(-27 * swing - raise * cast, 0, 7 + 12 * cast);
+            rig.left.localRotation = Quaternion.Euler(27 * swing - 75 * cast, 0, -7 - 15 * cast);
+            rig.right.localRotation = Quaternion.Euler(-27 * swing - 109 * cast, 0, 7 + 12 * cast);
             Stride(rig.footL, rig.leftHome, swing, lift);
             Stride(rig.footR, rig.rightHome, -swing, -lift);
         }

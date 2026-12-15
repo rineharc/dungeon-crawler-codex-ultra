@@ -8,7 +8,7 @@ namespace Starfall
 {
     public sealed partial class StarfallGame
     {
-        const string Ink="101A32", Night="0C1329", Paper="F9F1DC", Soft="B4C6E0", Turquoise="65EAD8", Amber="F5C270";
+        const string Ink="16262A", Night="101C20", Paper="FFF1D3", Soft="D3D4CA", Turquoise="8EE2DD", Amber="F7CA82";
         float w,h,scale;
         Vector2 origin;
         Font roman,sans;
@@ -27,7 +27,7 @@ namespace Starfall
             roman=Resources.Load<Font>("Fonts/LiberationSerif-Regular");
             shade=new Texture2D(128,1,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
             for (int i=0; i<128; i++)
-                shade.SetPixel(i,0,Tint(Night,1-Mathf.SmoothStep(0,1,(i-38)/87f)));
+                shade.SetPixel(i,0,Tint("091619",.76f*(1-Mathf.SmoothStep(0,1,(i-43)/83f))));
             shade.Apply();
             Layout();
         }
@@ -69,8 +69,9 @@ namespace Starfall
         void Diamond(float x,float y,float size,string color,float border=0)
         {
             var old=GUI.matrix;
-            GUIUtility.RotateAroundPivot(45,new Vector2(x,y));
-            Box(new Rect(x-size*.5f,y-size*.5f,size,size),color,1,0,border);
+            // The pivot is in menu coordinates, before safe-area translation and scaling.
+            GUI.matrix=old*Matrix4x4.TRS(new Vector3(x,y,0),Quaternion.Euler(0,0,45),Vector3.one);
+            Box(new Rect(-size*.5f,-size*.5f,size,size),color,1,0,border);
             GUI.matrix=old;
         }
         void Line(float x,float y,float width,string color=Amber) => Box(new Rect(x,y,width,1),color,.65f);
@@ -136,17 +137,23 @@ namespace Starfall
             var r=new Rect(x,y,width,height);
             bool picked=active && !busy && buttons.Count==focus;
             if (active && !busy) buttons.Add((r,click));
-            Box(r,picked?Turquoise:"20314A",active?1:.4f,5);
-            Box(r,picked?"C6FFF3":"49637C",active?.68f:.2f,5,1);
-            if (picked && !small) Diamond(x+24,r.center.y,8,Ink);
-            Write(title,x+3,y,width-6,height,small?16:20,picked?Ink:active?Paper:"62768F");
+            Box(r,picked?"1D5052":Ink,active?(picked?.98f:.87f):.4f,2);
+            Box(r,picked?Amber:"B69764",picked?.95f:active?.48f:.18f,2,1);
+            if (picked && !small)
+            {
+                Diamond(x+24,r.center.y,8,Amber);
+                Diamond(r.xMax-24,r.center.y,8,Amber);
+                Box(new Rect(x+4,y+4,width-8,height-8),Amber,.37f,0,1);
+            }
+            bool home=page==Page.Home;
+            Write(title,x+3,y,width-6,height,small?16:home?24:20,active?Paper:"708581",TextAnchor.MiddleCenter,home);
         }
         void Panel(string eyebrow,string title)
         {
             Box(new Rect(-1000,-1000,w+2000,h+2000),Night,.76f);
             var r=new Rect(w/2-293,h/2-309,586,618);
             Box(r,Ink,.98f,10);
-            Box(r,"61718B",.54f,10,1);
+            Box(r,Amber,.54f,10,1);
             Diamond(w/2,r.y,14,Amber);
             Write(eyebrow,w/2-276,r.y+24,552,34,16,Turquoise);
             Write(title,w/2-275,r.y+60,550,62,43,Paper,TextAnchor.MiddleCenter,true);
@@ -154,10 +161,14 @@ namespace Starfall
         }
         void OnGUI()
         {
+#if STARFALL_QA
+            if (artCapture) return;
+#endif
             if (Event.current.type!=EventType.Repaint || scale<=0) return;
             style??=new GUIStyle {richText=false,wordWrap=false,clipping=TextClipping.Clip};
             buttons.Clear();
             GUI.matrix=Matrix4x4.TRS(origin,Quaternion.identity,Vector3.one*scale);
+            if (stage==null && page!=Page.Loading) Observatory();
             float x=w/2-213,y=h/2-153;
             switch (page)
             {
@@ -218,9 +229,7 @@ namespace Starfall
 
         void Title()
         {
-            Box(new Rect(-1000,-1000,1000,h+2000),Night);
-            GUI.DrawTexture(new Rect(0,-1000,w*.74f,h+2000),shade);
-            float mid=w*.248f, x=mid-177,y=h/2-123;
+            float mid=Mathf.Max(246,w*.235f), x=mid-177,y=h/2-123;
             Line(mid-151,y-132,123);
             Line(mid+28,y-132,123);
             Diamond(mid,y-132,22,Amber,2);

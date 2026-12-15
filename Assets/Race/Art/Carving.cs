@@ -29,6 +29,8 @@ namespace Starfall
         // dihedral edges hard and the UVs constant across an entire facet.
         sealed class Carving
         {
+            readonly bool woven;
+            public Carving(bool woven=false) { this.woven=woven; }
             readonly List<Vector3> points = new List<Vector3>();
             readonly List<Vector2> paint = new List<Vector2>();
             readonly List<int> indices = new List<int>();
@@ -97,15 +99,62 @@ namespace Starfall
                 Tri(from, l, at - rib); Tri(l, to, at - rib); Tri(to, r, at - rib); Tri(r, from, at - rib);
             }
 
-            public Mesh Bake(string label, Vector3 pivot)
+            // Share grid vertices within a panel so the normals flow continuously
+            // across fabric. Reverse faces have their own vertices for lighting.
+            public void Panel(string hex, int width, int height, System.Func<float,float,Vector3> surface,
+                              float glow = 0, bool lined = false)
+            {
+                Vector2 uv = Paint(hex, glow);
+                for (int side = 0; side <= (lined ? 1 : 0); ++side)
+                for (int v = 0; v <= height; ++v)
+                for (int u = 0; u <= width; ++u)
+                {
+                    int i = points.Count;
+                    points.Add(surface((side == 0 ? u : width-u) / (float)width, v / (float)height));
+                    paint.Add(uv);
+                    if (u == 0 || v == 0) continue;
+                    indices.Add(i - width - 2); indices.Add(i - width - 1); indices.Add(i);
+                    indices.Add(i - width - 2); indices.Add(i); indices.Add(i - 1);
+                }
+            }
+
+            public Mesh Bake(string label, Vector3 pivot, bool drape = false)
             {
                 for (int i = 0; i < points.Count; ++i) points[i] -= pivot;
                 var mesh = new Mesh { name = label };
                 mesh.SetVertices(points);
                 mesh.SetUVs(0, paint);
+                if (woven)
+                {
+                    // Use rest coordinates, so the cloth grain follows the skin.
+                    var thread=new Vector2[points.Count];
+                    for (int i=0;i<points.Count;i++)
+                    {
+                        var p=points[i];
+                        thread[i]=new Vector2(p.x+p.z*.62f,p.y+p.z*.38f)*.63f;
+                    }
+                    mesh.SetUVs(1,thread);
+                }
                 mesh.SetTriangles(indices, 0);
                 mesh.RecalculateNormals();
-                mesh.UploadMeshData(true);
+                if (drape)
+                {
+                    // Three co-located pivots at the shoulders. A continuous
+                    // blend from clasp to hem keeps the embroidery on the cloth.
+                    var weights = new BoneWeight[points.Count];
+                    for (int i = 0; i < weights.Length; ++i)
+                    {
+                        float t = Mathf.Clamp01(-points[i].y / 1.72f);
+                        weights[i] = new BoneWeight {
+                            boneIndex0 = 0, weight0 = (1-t)*(1-t),
+                            boneIndex1 = 1, weight1 = 2*t*(1-t),
+                            boneIndex2 = 2, weight2 = t*t
+                        };
+                    }
+                    mesh.bindposes = new[] { Matrix4x4.identity, Matrix4x4.identity, Matrix4x4.identity };
+                    mesh.boneWeights = weights;
+                }
+                mesh.UploadMeshData(!drape);
                 return mesh;
             }
         }

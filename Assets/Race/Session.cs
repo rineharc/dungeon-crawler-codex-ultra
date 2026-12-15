@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
@@ -17,7 +18,6 @@ namespace Starfall
         Catalog catalog;
         Trial trial;
         Stage stage;
-        Vista vista;
         Weekly weekly;
         Sound sound;
         InputActionMap keys;
@@ -67,6 +67,7 @@ namespace Starfall
         {
             fastGraphics=light;
             QualitySettings.SetQualityLevel(light?0:1,true);
+            view.GetUniversalAdditionalCameraData().renderPostProcessing=!light;
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=Application.isMobilePlatform && light ? 30 : 60;
             PlayerPrefs.SetInt("starfall.quality",light?0:1);
@@ -92,7 +93,6 @@ namespace Starfall
             stage?.Dispose();
             stage=null;
             trial=null;
-            if (vista==null) vista=new Vista(view);
             Go(Page.Home);
         }
         void Say(string message,float seconds=2.2f)
@@ -120,8 +120,6 @@ namespace Starfall
         IEnumerator LoadCourse(Map m,bool intro)
         {
             yield return null;
-            vista?.Dispose();
-            vista=null;
             stage?.Dispose();
             trial=new Trial(catalog,m);
             stage=new Stage(view,trial);
@@ -274,7 +272,6 @@ namespace Starfall
         {
             Layout();
             float dt=Time.unscaledDeltaTime;
-            if (vista!=null) vista.Update(Time.unscaledTime);
 #if STARFALL_QA
             if (checking) return;
 #endif

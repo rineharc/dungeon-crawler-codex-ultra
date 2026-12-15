@@ -13,8 +13,9 @@ namespace Starfall
         public static readonly string[] Colors = { Gold, "D8B3FF", Mint, "F6BCEA" };
         public static Vector3 At(Vector2 p,float h=0) => new Vector3(p.x,h,p.y);
         readonly Camera camera;
-        readonly Transform root, hero;
+        readonly Transform root, hero, valley;
         readonly Transform[] rooms, actors, warnings, locks, loot;
+        static readonly int Focus = Shader.PropertyToID("_StarfallFocus");
         readonly List<Transform> shots = new List<Transform>();
         readonly List<Transform> trails = new List<Transform>();
         readonly List<Transform> drops = new List<Transform>();
@@ -33,14 +34,11 @@ namespace Starfall
         }
         public static Transform Gem(Transform parent, string color, Vector3 p, Vector3 size, float emission=1)
         {
-            var tr = GameObject.CreatePrimitive(PrimitiveType.Cube).transform;
-            tr.SetParent(parent,false);
+            var tr = Node("Prism",parent);
             tr.localPosition = p;
             tr.localScale = size;
-            var col = tr.GetComponent<Collider>();
-            col.enabled = false;
-            Object.Destroy(col);
-            var mesh = tr.GetComponent<MeshRenderer>();
+            tr.gameObject.AddComponent<MeshFilter>().sharedMesh = Look.Prism;
+            var mesh = tr.gameObject.AddComponent<MeshRenderer>();
             mesh.sharedMaterial = Look.Mat(color,emission);
             mesh.shadowCastingMode = ShadowCastingMode.Off;
             return tr;
@@ -48,15 +46,23 @@ namespace Starfall
         public static void Foot(Transform actor, bool mage)
         {
             var stone = new Stonework();
-            stone.Ring(Vector3.up*.03f,.68f,.68f,"21263D",16,0);
-            if (mage) stone.Ring(Vector3.up*.04f,.77f,.065f,Mint,24);
-            stone.Attach(Node("Shadow",actor));
+            if (mage)
+            {
+                // A fine brass sight underfoot leaves the cast shadow visible.
+                stone.Ring(Vector3.up*.04f,.73f,.028f,"88572F",40,0);
+                stone.Ring(Vector3.up*.041f,.70f,.025f,"F7DE9F",40,.21f);
+                stone.Inlay(new Vector3(0,.042f,.71f),new Vector3(0,.042f,1.02f),.22f,.005f,Mint,.55f);
+            }
+            else stone.Ring(Vector3.up*.04f,.56f,.038f,"7E402F",32,0);
+            stone.Attach(Node("Compass",actor),false);
         }
         public Stage(Camera camera, Trial trial)
         {
             this.camera = camera;
             t = trial;
             root = Node("The suspended court",null);
+            Look.Sunlight(camera);
+            valley=Look.Ravine(root);
             rooms = new Transform[t.map.rooms.Length];
             for (int i = 0; i < rooms.Length; i++)
             {
@@ -69,6 +75,7 @@ namespace Starfall
             }
 
             hero = Art.Create("mage",root);
+            Look.Glow(hero.GetComponent<ArtRig>().orb,Vector3.zero,"5AE9FF",.86f);
             Foot(hero,true);
             actors = new Transform[t.foes.Count];
             warnings = new Transform[actors.Length];
@@ -94,15 +101,10 @@ namespace Starfall
                 var j = t.map.joins[t.map.gates[i].join];
                 var gate = locks[i] = Node("Seal "+Seals[i],root,At(t.gates[i]));
                 if (t.Center(j.a).x != t.Center(j.b).x) gate.localRotation = Quaternion.Euler(0,90,0);
-                var mesh = new Stonework();
-                for (int k = -4; k <= 4; k++)
-                {
-                    float x=k*.66f;
-                    mesh.Block(new Vector3(x,1.75f,.02f),.15f,.18f,1.75f,Colors[i],.04f,.75f);
-                }
-                for (int k = 0; k < 2; k++)
-                    mesh.Block(Vector3.up*(.18f+k*1.65f),6,.35f,.19f,"AA7538",.04f);
-                mesh.Attach(gate);
+                Art.BuildGate(gate,Colors[i]);
+                var gallery=Node("Arcade",root,gate.position);
+                gallery.localRotation=gate.localRotation;
+                Art.BuildGallery(gallery);
             }
             loot = new Transform[t.used.Length];
             for (int i=0; i<loot.Length; i++)
@@ -113,8 +115,9 @@ namespace Starfall
                 var stone = new Stonework();
                 string color = kind=="switch" ? Colors[t.LockFor(i)] : kind=="upgrade" ? "CC97FF" : Mint;
                 float radius = kind=="exit" ? 1.9f : 1.24f;
-                stone.Ring(Vector3.up*.026f,radius,.09f,color,32);
-                stone.Ring(Vector3.up*.028f,radius-.15f,.065f,color,4);
+                stone.Ring(Vector3.up*.026f,radius,.046f,"AE753C",48,0);
+                stone.Ring(Vector3.up*.028f,radius-.09f,.032f,color,48,.22f);
+                stone.Ring(Vector3.up*.029f,radius-.16f,.042f,"EEC582",4,.14f);
                 if (kind=="exit")
                 {
                     for (int side=-1; side<=1; side+=2)
@@ -128,14 +131,18 @@ namespace Starfall
                 }
                 else if (kind!="start")
                 {
-                    stone.Block(Vector3.up*.2f,1.16f,1.16f,.22f,"202E4C",.09f,0,45);
-                    loot[i] = Gem(baseNode,color,Vector3.up,new Vector3(.49f,.69f,.49f));
+                    stone.Block(Vector3.up*.16f,1.28f,1.28f,.19f,"A57850",.055f,0,45);
+                    stone.Block(Vector3.up*.24f,1.12f,1.12f,.115f,"E9C69A",.032f,0,45);
+                    stone.Block(Vector3.up*.43f,.98f,.98f,.205f,"6F513D",.04f,0,45);
+                    stone.Block(Vector3.up*.49f,1.02f,1.02f,.065f,"F5BB69",.025f,0,45);
+                    stone.Block(Vector3.up*.51f,.82f,.82f,.035f,"463A42",.012f,0,45);
+                    loot[i] = Gem(baseNode,color,Vector3.up,new Vector3(.74f,1.28f,.74f),.48f);
+                    Look.Glow(loot[i],Vector3.zero,color,1.38f);
                 }
                 stone.Attach(baseNode);
             }
             camera.orthographic = true;
-            camera.orthographicSize = Mathf.Max(9.4f,12.5f/camera.aspect);
-            camera.transform.rotation = Quaternion.Euler(58,0,0);
+            camera.transform.rotation = Quaternion.Euler(48,0,0);
             previous = t.player;
             Update(0);
         }
@@ -202,7 +209,9 @@ namespace Starfall
         {
             phase+=dt;
             Vector2 anchor=Vector2.Lerp(t.player,t.gates[0]-Vector2.up*4,preview);
-            var target=At(anchor,.65f);
+            camera.orthographicSize=Mathf.Max(8.1f,11.2f/camera.aspect);
+            var target=At(anchor,1.75f);
+            valley.position=At(anchor*.72f,-9);
             camera.transform.position = target - camera.transform.forward*34;
             float side = camera.orthographicSize*camera.aspect+14;
             for (int i=0; i<rooms.Length; i++)
@@ -212,6 +221,7 @@ namespace Starfall
                 if (rooms[i].gameObject.activeSelf != visible) rooms[i].gameObject.SetActive(visible);
             }
             hero.position=At(t.player);
+            Shader.SetGlobalVector(Focus,hero.position+Vector3.up*1.36f);
             hero.rotation=Quaternion.LookRotation(At(t.facing));
             Art.Animate(hero,phase,t.player!=previous?1:0,t.cast/Trial.CastTime,t.hurt/.9f);
             previous=t.player;
@@ -236,8 +246,8 @@ namespace Starfall
             {
                 if (!loot[i]) continue;
                 loot[i].gameObject.SetActive(!t.used[i]);
-                loot[i].localPosition=Vector3.up*(1.14f+Mathf.Sin(phase*3+i)*.16f);
-                loot[i].localRotation=Quaternion.Euler(25,phase*65,45);
+                loot[i].localPosition=Vector3.up*(1.42f+Mathf.Sin(phase*2+i)*.10f);
+                loot[i].localRotation=Quaternion.Euler(0,phase*49,0);
             }
             while (shots.Count<t.shots.Count) shots.Add(Gem(root,Mint,Vector3.zero,Vector3.one));
             for (int i=0; i<shots.Count; i++)

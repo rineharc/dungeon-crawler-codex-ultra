@@ -4,14 +4,16 @@ namespace Starfall
 {
     public static partial class Art
     {
-        const string Night = "17203C", Deep = "28315B", Hide = "593551", Brass = "D8893D",
-                     Gold = "FFCE6E", Bone = "FFF2CE", Pearl = "D6F5ED", Jade = "008B91",
-                     Tide = "0BCFCA", Wing = "176D8C", Spark = "69FFFF", Ash = "483452",
+        const string Night = "17203C", Brass = "D8893D",
+                     Gold = "FFCE6E", Bone = "FFF2CE", Jade = "008B91",
+                     Tide = "0BCFCA", Wing = "176D8C", Ash = "483452",
                      Coal = "271C39", Rust = "A02A45", Coral = "F04B42", Ember = "FF8546",
                      Flame = "FFCD73", Star = "FFFFCB";
 
         static Piece[] Character(string kind)
         {
+            if (kind == "mage") return Eclipse();
+
             var body = new Carving();
             var head = new Carving();
             var cape = new Carving();
@@ -32,14 +34,12 @@ namespace Starfall
                 };
             }
 
-            bool heavy = kind == "melee";
             var footL = new Carving();
             var footR = new Carving();
-            if (heavy) Sentinel(body, head, cape);
-            else Pilgrim(body, head, cape);
-            Limb(left, footL, -1, heavy);
-            Limb(right, footR, 1, heavy);
-            float shoulder = heavy ? .425f : .325f, ankle = heavy ? .24f : .15f;
+            Sentinel(body, head, cape);
+            Limb(left, footL, -1);
+            Limb(right, footR, 1);
+            float shoulder = .425f, ankle = .24f;
             return new[]
             {
                 new Piece(body, "Tunic", V(0, .68f, 0)),
@@ -52,77 +52,24 @@ namespace Starfall
             };
         }
 
-        static void Pilgrim(Carving body, Carving hood, Carving mantle)
+        static void Limb(Carving arm, Carving boot, int side)
         {
-            // Temple courier. The split veil and the brass star on the hood
-            // read clearly when the player sees the costume from the rear.
-            body.Turn(Wing, 8, S(.29f,.39f,.33f), S(.84f,.22f,.21f));
-            body.Turn(Gold, 8, S(.33f,.394f,.336f), S(.39f,.373f,.33f));
-            body.Turn(Jade, 8, S(.39f,.373f,.33f), S(.78f,.247f,.24f));
-            body.Turn(Tide, 8, S(.83f,.215f,.21f), S(1.24f,.35f,.265f));
-            body.Turn(Hide, 8, S(.74f,.263f,.247f), S(.88f,.25f,.23f));
-            body.Kite(Gold, V(0,.66f,.27f), V(0,.94f,.245f), V(.125f,0,0), .048f);
-            body.Turn(Bone, 8, S(1.06f,.30f,.272f), S(1.22f,.421f,.37f));
-            body.Turn(Brass, 8, S(1.22f,.421f,.37f), S(1.265f,.39f,.34f));
-            body.Kite(Spark, V(0,.96f,.282f), V(0,1.25f,.36f), V(.084f,0,0), .079f, .56f, .83f);
-
-            hood.Turn(Wing, 9, S(1.24f,.328f,.29f), S(1.61f,.522f,.46f,-.055f));
-            hood.Turn(Tide, 9, S(1.61f,.522f,.46f,-.055f), S(1.94f,.42f,.37f,-.08f));
-            hood.Turn(Jade, 9, S(1.94f,.42f,.37f,-.08f), S(2.12f,.20f,.23f,-.22f));
-            hood.Turn(Wing, 9, S(2.12f,.20f,.23f,-.22f), S(2.2f,0,0,-.55f));
-            Vector3 outward = V(0,.22f,1);
-            Vector3 mask = V(0,1.58f,.28f);
-            hood.Rod(Bone, mask - outward*.055f, mask + outward*.132f, .404f,.365f, 8);
-            hood.Rod(Night, mask + outward*.133f, mask + outward*.174f, .323f,.28f, 8);
-            hood.Kite(Gold, V(0,1.83f,.458f), V(0,2.14f,-.13f), V(.162f,0,0), .075f);
-            hood.Kite(Spark, V(0,1.86f,.483f), V(0,2.06f,.18f), V(.072f,0,0), .058f, .5f,.87f);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float s = side;
-                hood.Kite(Spark, V(.128f*s,1.541f,.48f), V(.128f*s,1.728f,.443f),
-                           V(.053f,0,0), .039f,.49f,1);
-                // Carved ivory wings and a gold stud above each ear.
-                hood.Kite(Bone, V(.327f*s,1.54f,.215f), V(.597f*s,2.045f,-.27f),
-                          V(.06f*s,.118f,.132f), .073f);
-                hood.Kite(Gold, V(.37f*s,1.44f,.20f), V(.57f*s,1.923f,.042f),
-                          V(.077f*s,0,-.08f), .055f);
-                mantle.Kite(Wing, V(.105f*s,1.215f,-.245f), V(.385f*s,.16f,-.64f),
-                             V(.214f,0,0), .074f,.415f);
-                mantle.Kite(Tide, V(.105f*s,1.22f,-.289f), V(.341f*s,.32f,-.65f),
-                             V(.168f,0,0), .058f,.47f);
-                mantle.Kite(Gold, V(.161f*s,.856f,-.532f), V(.319f*s,.404f,-.635f),
-                             V(.042f,0,0), .019f);
-            }
-            hood.Kite(Gold, V(0,1.454f,-.453f), V(0,2.118f,-.54f), V(.108f,0,0), .091f);
-            hood.Kite(Gold, V(-.29f,1.828f,-.448f), V(.29f,1.828f,-.448f), V(0,.104f,0), .127f,.5f);
-        }
-
-        static void Limb(Carving arm, Carving boot, int side, bool heavy)
-        {
-            float x = (heavy ? .465f : .365f)*side;
-            float radius = heavy ? .195f : .132f;
-            float z = heavy ? .188f : .091f;
-            arm.Rod(heavy ? Coal : Wing, V(x,1.21f,0), V(x,.73f,z), radius, radius*.87f);
-            arm.Turn(heavy ? Rust : Pearl, 6, S(1.042f,radius*1.22f,radius*1.2f,0,x),
+            float x = .465f*side;
+            float radius = .195f;
+            float z = .188f;
+            arm.Rod(Coal, V(x,1.21f,0), V(x,.73f,z), radius, radius*.87f);
+            arm.Turn(Rust, 6, S(1.042f,radius*1.22f,radius*1.2f,0,x),
                      S(1.259f,radius,radius,0,x));
-            arm.Turn(heavy ? Coral : Gold, 6, S(1.24f,radius*1.09f,radius,0,x),
+            arm.Turn(Coral, 6, S(1.24f,radius*1.09f,radius,0,x),
                      S(1.31f,radius*.65f,radius*.61f,0,x));
-            arm.Rod(heavy ? Rust : Brass, V(x,.86f,z*.57f), V(x,.685f,z), radius,radius*1.25f);
-            arm.Rod(heavy ? Ember : Gold, V(x,.745f,z*.95f), V(x,.708f,z), radius*1.27f,radius*1.25f);
-            arm.Rod(heavy ? Ash : Night, V(x,.707f,z), V(x,.50f,z*1.54f), radius*1.21f,radius*.85f);
-            if (heavy)
-                arm.Kite(Ember, V(x,.59f,.464f), V(x,.93f,.321f), V(.112f,0,0), .059f,.5f,.53f);
-            else if (side > 0)
-            {
-                // A small focus held just forward of the palm.
-                arm.Kite(Spark, V(x,.231f,.24f), V(x,.625f,.16f), V(.121f,0,0), .111f,.55f,.94f);
-                arm.Turn(Gold, 6, S(.451f,.151f,.151f,.202f,x), S(.491f,.135f,.13f,.187f,x));
-            }
-
-            x = (heavy ? .24f : .15f)*side;
-            float width = heavy ? .185f : .118f;
-            boot.Turn(heavy ? Coal : Hide, 6, S(0,width,width+.055f,.042f,x), S(.167f,width,width+.042f,.037f,x));
-            boot.Turn(heavy ? Rust : Gold, 6, S(.162f,width,width+.042f,.037f,x), S(.223f,width,width,0,x));
+            arm.Rod(Rust, V(x,.86f,z*.57f), V(x,.685f,z), radius,radius*1.25f);
+            arm.Rod(Ember, V(x,.745f,z*.95f), V(x,.708f,z), radius*1.27f,radius*1.25f);
+            arm.Rod(Ash, V(x,.707f,z), V(x,.50f,z*1.54f), radius*1.21f,radius*.85f);
+            arm.Kite(Ember, V(x,.59f,.464f), V(x,.93f,.321f), V(.112f,0,0), .059f,.5f,.53f);
+            x = .24f*side;
+            float width = .185f;
+            boot.Turn(Coal, 6, S(0,width,width+.055f,.042f,x), S(.167f,width,width+.042f,.037f,x));
+            boot.Turn(Rust, 6, S(.162f,width,width+.042f,.037f,x), S(.223f,width,width,0,x));
             boot.Turn(Night, 6, S(.216f,width,width,0,x), S(.56f,width*.77f,width*.86f,0,x));
         }
 

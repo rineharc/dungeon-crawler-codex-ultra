@@ -2,7 +2,7 @@
 
 A single-player dungeon time trial. Learn the ruins, race a seed offline or take on the same weekly course as other players. The mage can cast while moving. Spend a dash on a straightaway and you may have to dodge the next warden on foot.
 
-![The guarded shortcut in the Linux player](docs/gallery/shortcut.png)
+![The Eclipse mage at the Sun Gate in the Linux player](docs/gallery/sunfall/sun-gate.png)
 
 ## Play offline
 
@@ -60,4 +60,4 @@ Close the editor before running Unity batch commands. Set `UNITY_EDITOR` to its 
 - [Art and sound](docs/art.md) explains procedural modeling, rig animation and audio regeneration. The included Fira Sans and Liberation Serif fonts retain their [font licenses](Assets/Resources/Fonts).
 - [PROGRESS.md](PROGRESS.md) records the verified state and next work.
 
-[Title](docs/gallery/title.png) · [Sun gate](docs/gallery/sun-gate.png) · [Switch](docs/gallery/switch.png) · [Map](docs/gallery/route.png) · [Touch](docs/gallery/touch.png) · [Accepted weekly run](docs/gallery/weekly.png)
+[Title](docs/gallery/sunfall/title.png) · [Mage close-up](docs/gallery/sunfall/mage-detail.png) · [Cloak and gate](docs/gallery/sunfall/court-detail.png) · [Switch](docs/gallery/sunfall/switch.png) · [Map](docs/gallery/sunfall/route.png) · [Touch](docs/gallery/sunfall/touch.png) · [Earlier weekly run](docs/gallery/weekly.png)
