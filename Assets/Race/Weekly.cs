@@ -61,6 +61,9 @@ namespace Starfall
             if (r.result!=UnityWebRequest.Result.Success)
             {
                 error = "Weekly service unavailable. Offline runs still work.";
+                // The week can roll over while a player is choosing a hero.
+                // Show the download action instead of retrying a stale map.
+                if (r.responseCode==409 && path=="attempts") map=null;
                 if (r.responseCode==401)
                 {
                     token="";

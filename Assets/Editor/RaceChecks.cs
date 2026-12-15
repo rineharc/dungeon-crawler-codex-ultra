@@ -20,7 +20,7 @@ public static class RaceChecks
         CheckSeed(catalog, 0, "406d5d08e5899e3d42a041aed70bcf87460417404127d1a9756b394d5fb22ace");
         CheckSeed(catalog, 42, "147689b6b7b1b7aa87f686597475cd30ffecf2ac9cabde830f6de02c3f3cc095");
         CheckSeed(catalog, -756, "ccabd03f505ad1296b59695d7b54f781a93490e5923fd9b42a229b65a7ff4a88");
-        Debug.Log("STARFALL RACES PASS: 3 CLI hash matches, 6 finishes, both switch orders and upgrades");
+        Debug.Log("STARFALL RACES PASS: 3 CLI hash matches, 18 finishes, 3 heroes, both switch orders and upgrades");
     }
 
     static void CheckSeed(Catalog c, int seed, string expected)
@@ -32,8 +32,11 @@ public static class RaceChecks
         Dungeon.Validate(c, map);
         Check(map.gates.Length == 2, "missing gate");
         CheckDashes(new Trial(c, map));
-        RunRace(new Trial(c, map), false, 60);
-        RunRace(new Trial(c, map), true, 30);
+        foreach (var hero in Hero.All)
+        {
+            RunRace(new Trial(c, map, hero), false, 60);
+            RunRace(new Trial(c, map, hero), true, 30);
+        }
     }
 
     static void CheckDashes(Trial t)
@@ -86,14 +89,15 @@ public static class RaceChecks
                 {
                     Vector2 delta = path[i] - t.player;
                     t.Step(1f / hz, ++ticks * 1000 / hz, new Command {
-                        move = delta.normalized, fire = true, use = true, dash = delta.magnitude > 5.1f
+                        move = delta.normalized, fire = true, use = true, dash = delta.magnitude > 5.1f,
+                        skill = t.skillRecharge==0 && t.foes.Exists(e=>e.hp>0 && (e.pos-t.player).sqrMagnitude<25)
                     });
                     Check(t.Clear(t.player), $"seed {seed} entered a wall");
                     Check(ticks < 600 * hz, $"seed {seed} stuck at {t.player} moving to {path[i]}");
                     if (t.offer >= 0) t.Choose(!reverse);
                 }
             }
-            Check(t.hp > 0, $"seed {seed} died at {t.ms} ms, {kills} kills, {hits} hits, reverse={reverse}");
+            Check(t.hp > 0, $"{t.hero.name} seed {seed} died at {t.ms} ms, {kills} kills, {hits} hits, reverse={reverse}");
         }
 
         Travel(upgrade);
@@ -111,7 +115,7 @@ public static class RaceChecks
         Travel(exit);
         Check(t.won && t.events.Count == 4 && t.events[3].atMs == t.ms, $"seed {seed} missing finish");
         Check(dashes > 0 && kills > 0 && warnings > 0, "expected live combat and dashes");
-        Debug.Log($"STARFALL SIM seed={seed} reverse={reverse} hz={hz} ms={t.ms} hp={t.hp} " +
+        Debug.Log($"STARFALL SIM hero={t.hero.name} seed={seed} reverse={reverse} hz={hz} ms={t.ms} hp={t.hp} " +
             $"hits={hits} kills={kills}/{t.foes.Count} warnings={warnings} dashes={dashes}");
     }
 }

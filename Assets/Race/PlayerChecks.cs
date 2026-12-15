@@ -187,6 +187,7 @@ namespace Starfall
         IEnumerator Exercise()
         {
             Directory.CreateDirectory("captures");
+            selectedHero=Hero.Mage;
             ApplyQuality(false);
             yield return new WaitForSecondsRealtime(3.5f);
             yield return Snap("title");
@@ -203,12 +204,32 @@ namespace Starfall
             InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));
             yield return null;
             Require(Navigate(true),"gamepad confirm");
+            Require(page==Page.Heroes && !busy && !timer.IsRunning,"character selection before loading");
+            InputSystem.QueueStateEvent(pad,new GamepadState());
+            yield return Snap("heroes");
+            Require(buttons.Count==4 && focus==0,"hero cards and back");
+            Navigate(true);
+            InputSystem.QueueStateEvent(pad,new GamepadState {leftStick=Vector2.right});
+            yield return null;
+            Navigate(true);
+            Require(focus==1,"gamepad warrior focus");
+            InputSystem.QueueStateEvent(pad,new GamepadState {leftStick=Vector2.left});
+            yield return null;
+            Navigate(true);
+            Require(focus==0,"gamepad mage focus");
+            InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));
+            yield return null;
+            Require(Navigate(true),"gamepad hero confirm");
             while (busy) yield return null;
-            InputSystem.QueueStateEvent(pad,new GamepadState {leftStick=Vector2.left,rightTrigger=1}
+            InputSystem.QueueStateEvent(pad,new GamepadState {leftStick=Vector2.left,rightTrigger=1,leftTrigger=1}
                 .WithButton(GamepadButton.West));
             yield return null;
             var padCommand=ReadCommand();
-            Require(padCommand.move.x<-.8f && padCommand.fire && padCommand.use,"gamepad actions");
+            Require(padCommand.move.x<-.8f && padCommand.fire && padCommand.use && padCommand.skill,"gamepad actions");
+            Require(SkipIntro,"gamepad skip practice");
+            InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));
+            yield return null;
+            Require(!SkipIntro && ReadCommand().dash,"gamepad dash during practice");
             InputSystem.RemoveDevice(pad);
             Debug.Log("STARFALL QA gamepad passed");
             Require(page==Page.Intro && timer.ElapsedMilliseconds==0,"untimed lesson");
@@ -271,8 +292,11 @@ namespace Starfall
             }
             Debug.Log("STARFALL QA 5 retries including frame waits: "+restart.ElapsedMilliseconds+"ms");
             CheckMage("five retries");
+            yield return CheckHeroes();
             ApplyQuality(true);
             NewMap(42);
+            Require(page==Page.Heroes && pendingMap.seed==42,"seeded hero selection");
+            SelectHero(Hero.Mage);
             while (busy) yield return null;
             Go(Page.Playing);
             showMap=true;
@@ -287,6 +311,13 @@ namespace Starfall
                 InputSystem.QueueStateEvent(screen,new TouchState {
                     touchId=id,position=new Vector2(p.x,Screen.height-p.y),phase=phase });
             }
+            showMap=true;
+            Finger(5,SkillButton,UnityEngine.InputSystem.TouchPhase.Began);
+            yield return null;
+            Require(!ReadCommand().skill,"hidden touch skill");
+            Finger(5,SkillButton,UnityEngine.InputSystem.TouchPhase.Ended);
+            yield return null;
+            showMap=false;
             Finger(1,Pad+Vector2.right*60,UnityEngine.InputSystem.TouchPhase.Began);
             Finger(2,CastButton,UnityEngine.InputSystem.TouchPhase.Began);
             yield return null;
@@ -294,8 +325,10 @@ namespace Starfall
             Require(cmd.move.x>.65f && cmd.fire,"touch stick and fire");
             Debug.Log("STARFALL QA touch stick and fire passed");
             Finger(3,DashButton,UnityEngine.InputSystem.TouchPhase.Began);
+            Finger(4,SkillButton,UnityEngine.InputSystem.TouchPhase.Began);
             yield return null;
-            Require(ReadCommand().dash,"touch dash");
+            var taps=ReadCommand();
+            Require(taps.dash && taps.skill,"touch dash and skill");
             yield return Snap("touch");
             for (int i=0;i<10;i++) yield return null;
             var watch=Timer.StartNew();
@@ -320,14 +353,33 @@ namespace Starfall
                 Require(weekly.hash==Dungeon.Hash(Dungeon.Json(Dungeon.Generate(catalog,weekly.map.seed))),"shared map");
                 yield return weekly.SaveName("Sky QA");
                 Require(weekly.error==null,weekly.error);
-                Begin(weekly.map,Mode.Ranked);
+                Home();
+                Go(Page.Weekly);
+                PickHero(weekly.map,Mode.Ranked);
+                yield return null;
+                Require(page==Page.Heroes && weekly.attempt==null && !timer.IsRunning,"no premature attempt");
+                Back();
+                Require(page==Page.Weekly && weekly.attempt==null,"cancel ranked selection");
+                weekly.week="2020-01-06";
+                yield return weekly.Begin();
+                Require(weekly.map==null && weekly.attempt==null && weekly.error!=null,"expired challenge");
+                yield return weekly.Load();
+                Require(weekly.map!=null && weekly.error==null,"refresh after rollover");
+                PickHero(weekly.map,Mode.Ranked);
+                SelectHero(Hero.Warrior);
                 while (busy) yield return null;
-                Require(page==Page.Count && mode==Mode.Ranked,weekly.error ?? "ranked start");
+                Require(page==Page.Count && mode==Mode.Ranked && trial.hero==Hero.Warrior && weekly.attempt!=null,
+                    weekly.error ?? "ranked start");
+                string previousAttempt=weekly.attempt;
                 Pause();
                 Require(converted && mode==Mode.Practice,"pause conversion");
-                Begin(weekly.map,Mode.Ranked);
+                Home();
+                Go(Page.Weekly);
+                PickHero(weekly.map,Mode.Ranked);
+                SelectHero(Hero.Archer);
                 while (busy) yield return null;
-                Require(page==Page.Count && mode==Mode.Ranked,weekly.error ?? "ranked restart");
+                Require(page==Page.Count && mode==Mode.Ranked && trial.hero==Hero.Archer &&
+                    weekly.attempt!=null && weekly.attempt!=previousAttempt,weekly.error ?? "ranked restart");
                 Debug.Log("STARFALL QA weekly loaded "+weekly.hash);
                 yield return new WaitForSecondsRealtime(2);
                 Go(Page.Playing);
@@ -373,7 +425,8 @@ namespace Starfall
                             continue;
                         }
                         var delta=route[i]-t.player;
-                        t.Step(1/60f,++ticks*1000/60,new Command{move=delta.normalized,dash=delta.magnitude>5.1f,fire=true,use=true});
+                        t.Step(1/60f,++ticks*1000/60,new Command{move=delta.normalized,dash=delta.magnitude>5.1f,
+                            fire=true,skill=t.skillRecharge==0,use=true});
                         if(t.offer>=0) t.Choose(true);
                         Require(t.ms<600000 && t.hp>0,"pilot timeout or death");
                     }

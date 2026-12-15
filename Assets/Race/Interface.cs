@@ -17,6 +17,7 @@ namespace Starfall
         Vector2 Pad => new Vector2(136,h-141);
         Vector2 CastButton => new Vector2(w-116,h-124);
         Vector2 DashButton => new Vector2(w-239,h-96);
+        Vector2 SkillButton => new Vector2(w-238,h-214);
         Vector2 UseButton => new Vector2(w-108,h-245);
         readonly List<(Rect rect,Action click)> buttons = new List<(Rect,Action)>();
         readonly Dictionary<string, Color> inks = new Dictionary<string,Color>();
@@ -173,6 +174,7 @@ namespace Starfall
             switch (page)
             {
                 case Page.Home: Title(); break;
+                case Page.Heroes: HeroSelection(); break;
                 case Page.Loading:
                     Box(new Rect(-1000,-1000,w+2000,h+2000),Night);
                     Diamond(w/2,h/2-50,25,Amber,2);
@@ -187,7 +189,7 @@ namespace Starfall
                     Button($"Effects     {sound.Effects*20}%",x,y+61,426,()=>sound.Set(sound.Music,sound.Effects+1));
                     Button("Graphics     "+(fastGraphics?"Light":"Detailed"),x,y+122,426,()=>ApplyQuality(!fastGraphics));
                     Button("Touch controls     "+(touch?"On":"Off"),x,y+183,426,()=>{touch=!touch; PlayerPrefs.SetInt("touch",touch?1:0);});
-                    Write("Move and cast together. Dash to dodge.",x-32,y+254,490,27,18,Soft);
+                    Write("Attack while moving. Q or LT uses your skill.",x-32,y+254,490,27,18,Soft);
                     Write("Press Tab or Y to see the route.",x-32,y+282,490,27,18,Soft);
                     Button("Back",x,y+343,426,Home);
                     break;
@@ -199,8 +201,8 @@ namespace Starfall
                     if (weekly.map!=null)
                     {
                         Write("Week of "+weekly.week+"     /     Seed "+weekly.map.seed,x-26,y,478,33,19,Amber);
-                        Button("Start ranked",x,y+51,426,()=>Begin(weekly.map,Mode.Ranked));
-                        Button("Practice",x,y+110,426,()=>Begin(weekly.map,Mode.Practice));
+                        Button("Start ranked",x,y+51,426,()=>PickHero(weekly.map,Mode.Ranked));
+                        Button("Practice",x,y+110,426,()=>PickHero(weekly.map,Mode.Practice));
                         Button("Leaderboard",x,y+169,426,()=>Request(weekly.Scores(0),Page.Scores));
                         Button("Name    /    "+weekly.name,x,y+228,426,()=>{entry=weekly.name;Go(Page.Name);});
                         Write("Pausing or leaving ranked play switches to practice.",x-49,y+286,524,40,17,Soft);
@@ -212,11 +214,12 @@ namespace Starfall
                     Scores(x,y);
                     break;
                 case Page.Pause:
-                    Panel(GameType,"Paused");
+                    Panel(GameType+"    /    "+trial.hero.name,"Paused");
                     Write(converted?"Ranked attempt ended. Resume in practice.":"Your time is on hold.",x-40,y+21,506,50,19,Amber);
                     Button("Resume",x,y+90,426,Resume);
                     Button("Retry same map",x,y+155,426,()=>Begin(trial.map,mode));
-                    Button("Title screen",x,y+220,426,Home);
+                    Button("Change hero and restart",x,y+220,426,()=>PickHero(trial.map,mode));
+                    Button("Title screen",x,y+285,426,Home);
                     break;
                 case Page.Result:
                     Results(x,y);
@@ -236,7 +239,7 @@ namespace Starfall
             Diamond(mid,y-132,8,Turquoise);
             Write("STARFALL",mid-260,y-116,520,101,89,Paper,TextAnchor.MiddleCenter,true);
             Write("T H E    S U N K E N    C O U R T",mid-225,y-15,450,39,16,Amber);
-            Button("First Light",x,y+56,354,()=>Begin(Dungeon.Tutorial(catalog),Mode.Lesson,true),54);
+            Button("First Light",x,y+56,354,()=>PickHero(Dungeon.Tutorial(catalog),Mode.Lesson,true),54);
             Button("Random run",x,y+120,354,()=>NewMap());
             Button("Enter seed",x,y+179,354,()=>{entry="";Go(Page.Seed);});
             Button("Weekly trial",x,y+238,354,FetchWeek);
@@ -263,7 +266,7 @@ namespace Starfall
             Panel(seed?"OFFLINE":"GUEST",seed?"Enter a seed":"Display name");
             Box(new Rect(x,y,426,52),Night,1,5);
             Write(entry+"_",x+5,y,416,52,23,Turquoise);
-            Button(seed?"Start run":"Save name",x,y+64,426,()=>{
+            Button(seed?"Choose hero":"Save name",x,y+64,426,()=>{
                 if (!seed) Request(weekly.SaveName(entry.Trim()),Page.Weekly);
                 else if (int.TryParse(entry,out int n)) NewMap(n);
                 else status="Choose a whole number from -2147483648 to 2147483647.";
@@ -303,7 +306,7 @@ namespace Starfall
         void Results(float x,float y)
         {
             bool ranked=mode==Mode.Ranked && trial.won;
-            Panel(GameType,trial.won?"Portal reached":"Fallen in the court");
+            Panel(GameType+"    /    "+trial.hero.name,trial.won?"Portal reached":"Fallen in the court");
             Write(TimeText(trial.ms),x,y-5,426,66,47,trial.won?Turquoise:Amber);
             Write("Seed "+trial.map.seed+"     /     "+(best?"New local best":localBest>0?"Best "+TimeText(localBest):"No best yet"),
                 x-33,y+62,492,32,18,Soft);
@@ -317,7 +320,8 @@ namespace Starfall
             if (ranked && weekly.receipt==null) Button("Retry submission",x,y+217,426,()=>Request(weekly.Finish(trial),Page.Result));
             else if (mode==Mode.Practice || mode==Mode.Ranked) Button("Leaderboard",x,y+217,426,()=>Request(weekly.Scores(0),Page.Scores));
             else Button("New map",x,y+217,426,()=>NewMap());
-            Button("Title screen",x,y+275,426,Home);
+            Button("Change hero",x,y+275,426,()=>PickHero(trial.map,mode));
+            Button("Title screen",x,y+333,426,Home);
         }
     }
 }

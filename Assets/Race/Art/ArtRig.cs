@@ -11,7 +11,7 @@ namespace Starfall
         internal Transform chest, head, mantle, left, right, footL, footR;
         internal Vector3 chestHome, leftHome, rightHome;
         internal Renderer[] renderers;
-        internal Transform skirt, staff, orb, mid, hem;
+        internal Transform skirt, staff, orb, mid, hem, bow, ponytail;
         internal float lastPhase, gait, running;
         internal bool flashed, winding;
         internal float released = -1;
@@ -66,8 +66,11 @@ namespace Starfall
         {
             if (!Library.TryGetValue(kind, out Piece[] model) || !model[0].mesh)
             {
-                model = kind == "mage" || kind == "melee" || kind == "ranged"
-                        ? Character(kind) : new[] { new Piece(Prop(kind), kind, Vector3.zero) };
+                model = kind switch {
+                    "mage" => Eclipse(), "warrior" => Warrior(), "archer" => Archer(),
+                    "melee" => Sentinel(), "ranged" => Warden(),
+                    _ => new[] { new Piece(Prop(kind), kind, Vector3.zero) }
+                };
                 Library[kind] = model;
             }
 
@@ -81,9 +84,14 @@ namespace Starfall
             rig.chest = model[0].Attach(actor.transform, Vector3.zero, shared);
             rig.chestHome = model[0].pivot;
             rig.head = model[1].Attach(rig.chest, rig.chestHome, shared);
-            rig.mantle = kind == "mage" ? model[2].Drape(rig,shared) : model[2].Attach(rig.chest, rig.chestHome, shared);
-            rig.left = model[3].Attach(rig.chest, rig.chestHome, shared);
-            rig.right = model[4].Attach(rig.chest, rig.chestHome, shared);
+            rig.mantle = kind is "mage" or "warrior" or "archer" ? model[2].Drape(rig,shared)
+                : model[2].Attach(rig.chest, rig.chestHome, shared);
+            if (kind=="archer") PrepareArcher(rig,model,shared);
+            else
+            {
+                rig.left = model[3].Attach(rig.chest, rig.chestHome, shared);
+                rig.right = model[4].Attach(rig.chest, rig.chestHome, shared);
+            }
             if (model.Length > 5)
             {
                 rig.footL = model[5].Attach(actor.transform, Vector3.zero, shared);
@@ -113,7 +121,7 @@ namespace Starfall
             boot.localRotation = Quaternion.Euler(17 * swing, 0, 0);
         }
 
-        public static void Animate(Transform model, float phase, float run, float cast, float hurt)
+        public static void Animate(Transform model, float phase, float run, float cast, float hurt, float power=0)
         {
             if (!model.TryGetComponent(out ArtRig rig)) return;
             run = Mathf.Clamp01(run);
@@ -127,7 +135,9 @@ namespace Starfall
                 rig.flashed = flash;
             }
 
-            if (rig.kind == "mage") AnimateEclipse(rig,phase,run,cast,hurt);
+            if (rig.kind == "mage") AnimateEclipse(rig,phase,run,cast,hurt, power);
+            else if (rig.kind == "warrior") AnimateWarrior(rig,phase,run,cast,hurt,power);
+            else if (rig.kind == "archer") AnimateArcher(rig,phase,run,cast,hurt,power);
             else AnimateGuardian(rig,phase,run,cast,hurt);
         }
     }

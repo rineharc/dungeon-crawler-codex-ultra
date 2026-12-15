@@ -87,11 +87,13 @@ namespace Starfall
             if (page==Page.Intro)
             {
                 Box(new Rect(w/2-368,22,736,99),Night,.94f,8);
-                Write("FIRST LIGHT     /     Untimed practice",w/2-330,30,660,37,18,Amber);
+                Write("FIRST LIGHT     /     "+trial.hero.name+"     /     Untimed practice",w/2-330,30,660,37,18,Amber);
                 Write((introMove?"Done":touch?"Move with stick":"Move  WASD / stick")+"       "+
-                    (introFire?"Done":touch?"Hold cast":"Cast  F / RT")+"       "+(introDash?"Done":touch?"Tap dash":"Dash  Space / A"),
-                    w/2-351,67,702,36,20);
-                Button("Skip intro",w-179,28,159,()=>Begin(trial.map,Mode.Lesson),48,true,true);
+                    (introFire?"Done":touch?"Hold attack":"Attack  F / RT")+"       "+(introDash?"Done":touch?"Tap dash":"Dash  Space / A"),
+                    w/2-351,67,702,36,19);
+                Badge(new Vector2(w/2,146),touch ? "Tap "+trial.hero.skill+" to try your skill" :
+                    "Try "+trial.hero.skill+" with Q or LT",trial.hero.color,302);
+                Button(touch?"Skip intro":"Skip   Enter / X",w-179,28,159,()=>Begin(trial.map,Mode.Lesson),48,true,true);
                 if (touch) TouchControls();
                 return;
             }
@@ -106,7 +108,15 @@ namespace Starfall
             Box(new Rect(35,61,134,5),"465C5C",1,1);
             if (ready>.01f) Box(new Rect(35,61,134*ready,5),Turquoise,1,1);
             Write(trial.recharge>0?trial.recharge.ToString("0.0")+"s":"DASH",171,46,70,33,15,Turquoise);
-            if (trial.Upgraded) Badge(new Vector2(80,107),trial.swift?"WINDSTEP":"PRISM","D4B4FF",124);
+            var hero=trial.hero;
+            Box(new Rect(18,89,228,43),Night,.9f,2);
+            Write(hero.name+"   /   "+hero.skill,30,89,166,37,16,hero.color,TextAnchor.MiddleLeft);
+            Write(trial.skillRecharge>0?trial.skillRecharge.ToString("0.0")+"s":touch?"Ready":"Q / LT",
+                179,89,58,37,15,Paper,TextAnchor.MiddleRight);
+            float skillReady=1-trial.skillRecharge/hero.cooldown;
+            Box(new Rect(30,123,204,3),"465C5C");
+            if (skillReady>.01f) Box(new Rect(30,123,204*skillReady,3),hero.color);
+            if (trial.Upgraded) Badge(new Vector2(80,155),trial.swift?"WINDSTEP":"PRISM","D4B4FF",124);
             Frame(new Rect(w/2-116,13,232,57));
             Write(GameType,w/2-110,14,220,22,13,Amber);
             Write(TimeText(trial.ms),w/2-112,30,224,38,26);
@@ -116,17 +126,16 @@ namespace Starfall
             Write(trial.total==trial.switches?"Reach the exit":$"SEALS   {trial.switches} / {trial.total}",w-282,21,129,48,17,Amber);
             HUDButton("Map",w-152,22,67,()=>showMap=!showMap);
             HUDButton("II",w-79,22,52,Pause);
-            bool mapOpen=showMap || keys["Map"].IsPressed();
-            if (mapOpen) MapView();
+            if (MapOpen) MapView();
             else
             {
                 MiniMap();
                 if (touch) TouchControls();
                 else
                 {
-                    Box(new Rect(w/2-317,h-57,634,40),Night,.9f,6);
-                    Write("Move  WASD     Cast  F / LMB     Dash  Space     Use  E     Map  Tab     Pause  Esc",
-                        w/2-316,h-57,632,40,16,Soft);
+                    Box(new Rect(w/2-388,h-57,776,40),Night,.9f,6);
+                    Write($"Move  WASD     {hero.attack}  F / LMB     {hero.skill}  Q     Dash  Space     Use  E     Map  Tab     Pause  Esc",
+                        w/2-386,h-57,772,40,16,Soft);
                 }
                 if (trial.near>=0)
                     Badge(Project(trial.player,-1.9f),(touch?"USE":"E  /  X")+(trial.map.markers[trial.near].kind=="upgrade"?"    Choose blessing":"    Light seal"),Paper,217);
@@ -150,7 +159,7 @@ namespace Starfall
                 Button("1   /   Windstep",w/2-362,h/2,350,()=>trial.Choose(true),64);
                 Button("2   /   Prism",w/2+12,h/2,350,()=>trial.Choose(false),64);
                 Write("Dash every 1.35 seconds",w/2-362,h/2+74,350,52,21,Turquoise);
-                Write("Bolts pierce enemies",w/2+12,h/2+74,350,52,21,Turquoise);
+                Write(hero.prism,w/2+12,h/2+74,350,52,21,Turquoise);
             }
         }
         void HUDButton(string s,float x,float y,float width,System.Action action)
@@ -173,7 +182,8 @@ namespace Starfall
             Disc(Pad,90,"",Soft);
             var v=Pad+stick*58;
             Box(new Rect(v.x-29,v.y-29,58,58),Turquoise,.89f,29);
-            Disc(CastButton,60,"CAST",Turquoise);
+            Disc(CastButton,60,"ATTACK",Turquoise);
+            Disc(SkillButton,48,trial.skillRecharge>0?trial.skillRecharge.ToString("0.0"):trial.hero.skill.ToUpperInvariant(),trial.hero.color);
             Disc(DashButton,48,trial.recharge>0?trial.recharge.ToString("0.0"):"DASH",Paper);
             Disc(UseButton,44,"USE",Amber);
         }

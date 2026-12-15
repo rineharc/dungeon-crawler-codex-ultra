@@ -17,6 +17,8 @@ namespace Starfall
         readonly Transform[] rooms, actors, warnings, locks, loot;
         static readonly int Focus = Shader.PropertyToID("_StarfallFocus");
         readonly List<Transform> shots = new List<Transform>();
+        readonly List<Transform> arrows = new List<Transform>();
+        readonly HeroEffects heroEffects;
         readonly List<Transform> trails = new List<Transform>();
         readonly List<Transform> drops = new List<Transform>();
         readonly List<Vector3> velocities = new List<Vector3>();
@@ -110,8 +112,9 @@ namespace Starfall
                 rooms[i] = room.transform;
             }
 
-            hero = Art.Create("mage",root);
-            Look.Glow(hero.GetComponent<ArtRig>().orb,Vector3.zero,"5AE9FF",.86f);
+            hero = Art.Create(t.hero.model,root);
+            heroEffects = new HeroEffects(root,t);
+            if (t.hero==Hero.Mage) Look.Glow(hero.GetComponent<ArtRig>().orb,Vector3.zero,"5AE9FF",.86f);
             Foot(hero,true);
             actors = new Transform[t.foes.Count];
             warnings = new Transform[actors.Length];
@@ -182,7 +185,9 @@ namespace Starfall
 
         public void Burst(string kind, Vector2 pos)
         {
-            if (kind == "warning" || kind == "bolt") return;
+            if (kind=="warning") return;
+            heroEffects.Begin(kind,pos);
+            if (kind==t.hero.attackCue) return;
             if (kind=="switch")
             {
                 int i = Array.FindIndex(t.map.markers,m=>m.kind=="switch" &&
@@ -193,7 +198,7 @@ namespace Starfall
                 path = Route.Path(t,pos,t.gates[g]-delta) ?? Route.Path(t,pos,t.gates[g]+delta);
                 pulseStart=phase;
             }
-            string color = kind=="hurt" || kind=="fall" || kind=="shatter" ? Red : kind=="switch" ? Gold : Mint;
+            string color = kind=="hurt" || kind=="fall" || kind=="shatter" ? Red : kind=="switch" ? Gold : kind==t.hero.skillCue || kind=="spark" ? t.hero.color : Mint;
             for (int i=0; i<9 && drops.Count<80; i++)
             {
                 var tr = Gem(root,color,At(pos,.8f),Vector3.one*.155f);
@@ -251,7 +256,8 @@ namespace Starfall
             hero.position=At(t.player);
             Shader.SetGlobalVector(Focus,hero.position+Vector3.up*1.36f);
             hero.rotation=Quaternion.LookRotation(At(t.facing));
-            Art.Animate(hero,phase,t.player!=previous?1:0,t.cast/Trial.CastTime,t.hurt/.9f);
+            Art.Animate(hero,phase,t.player!=previous?1:0,t.cast/t.hero.interval,t.hurt/.9f,t.power/t.hero.duration);
+            heroEffects.Update(phase);
             previous=t.player;
             for (int i=0; i<actors.Length; i++)
             {
@@ -277,17 +283,27 @@ namespace Starfall
                 loot[i].localPosition=Vector3.up*(1.42f+Mathf.Sin(phase*2+i)*.10f);
                 loot[i].localRotation=Quaternion.Euler(0,phase*49,0);
             }
-            while (shots.Count<t.shots.Count) shots.Add(Gem(root,Mint,Vector3.zero,Vector3.one));
-            for (int i=0; i<shots.Count; i++)
+            int gems=0, shafts=0;
+            foreach (var s in t.shots)
             {
-                var tr=shots[i];
-                tr.gameObject.SetActive(i<t.shots.Count);
-                if (!tr.gameObject.activeSelf) continue;
-                var s=t.shots[i];
-                tr.SetPositionAndRotation(At(s.pos,1),Quaternion.LookRotation(At(s.velocity))*Quaternion.Euler(0,0,phase*540));
-                tr.localScale = s.hostile ? Vector3.one*.59f : new Vector3(.25f,.25f,1.02f);
+                var direction=Quaternion.LookRotation(At(s.velocity));
+                if (!s.hostile && t.hero==Hero.Archer)
+                {
+                    if (shafts==arrows.Count) arrows.Add(HeroEffects.Arrow(root));
+                    var arrow=arrows[shafts++];
+                    arrow.gameObject.SetActive(true);
+                    arrow.SetPositionAndRotation(At(s.pos,1),direction);
+                    continue;
+                }
+                if (gems==shots.Count) shots.Add(Gem(root,Mint,Vector3.zero,Vector3.one));
+                var tr=shots[gems++];
+                tr.gameObject.SetActive(true);
+                tr.SetPositionAndRotation(At(s.pos,1),direction*Quaternion.Euler(0,0,phase*540));
+                tr.localScale=s.hostile ? Vector3.one*.59f : new Vector3(.25f,.25f,1.02f);
                 tr.GetComponent<MeshRenderer>().sharedMaterial=Look.Mat(s.hostile ? Red : Mint,1.65f);
             }
+            for (int i=gems;i<shots.Count;i++) shots[i].gameObject.SetActive(false);
+            for (int i=shafts;i<arrows.Count;i++) arrows[i].gameObject.SetActive(false);
             Effects(dt);
         }
     }

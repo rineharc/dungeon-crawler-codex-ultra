@@ -200,6 +200,58 @@ def effects():
     yield "warning", warn * env(t,.003,.046)*pulse
     yield "click", signal([(0,74,1),(.027,81,.59)], .137, "wood")
 
+    # Nova. A low D pressure wave under an ascending, suspended cluster.
+    # Stagger the high partials so the initial hit stays clear.
+    t = time(.96)
+    pulse = sweep(t, 515, pitch(38), .025)
+    wavefront = np.sin(pulse) + .32*np.sin(2*pulse) + .51*wind(t, 870)
+    wavefront = np.tanh(wavefront*1.6)*env(t,.004,.35)*np.exp(-6.4*t)
+    mist = wind(t, 5100) * env(t,.09,.85) * np.exp(-4*t)
+    stars = signal([(.018,74,.35),(.057,81,.31),(.096,88,.27),(.147,86,.19),
+                    (.233,93,.12),(.355,98,.08)], .96)
+    yield "nova", wavefront + .28*mist + stars
+
+    # Cleave. A broad rush gives way to a narrow whistle, then a struck
+    # metal note with inharmonic modes that decay at different rates.
+    t = time(.51)
+    air = wind(t, 1270) + .36*wind(t, 6250)
+    passby = np.sin(sweep(t, 1030, 191, .073)) * np.exp(-((t-.074)/.048)**2)
+    cut = np.tanh(.78*air + passby) * env(t,.068,.433)
+    cut *= np.exp(-((t-.069)/.092)**2)
+    ring = time(.395)
+    steel = sum(gain*np.sin(TAU*f*ring)*np.exp(-loss*ring)
+                for f, gain, loss in ((787,.52,7), (1197,.35,11), (1834,.26,15), (3270,.18,25)))
+    cut[-len(ring):] += steel*env(ring,.0018,.132)
+    yield "cleave", cut
+
+    # Ward. Four soft bell tones settle into open fifths over a low octave.
+    t = time(.89)
+    shield = .17*wind(t, 960)*env(t,.021,.7)*np.exp(-10*t)
+    for start, note, gain in ((0,50,.55),(.014,57,.42),(.069,62,.52),(.126,69,.27)):
+        i = round(start*RATE)
+        u = t[:len(t)-i]
+        p = sweep(u, pitch(note)*.935, pitch(note), .018)
+        bell = np.sin(p) + .33*np.sin(2.008*p) + .15*np.sin(3.03*p)*np.exp(-7*u)
+        shield[i:] += gain*bell*env(u,.012,.24)*np.exp(-3.85*u)
+    yield "ward", shield
+
+    # The short release leaves a gap even at the archer's full rate.
+    def flight(ratio):
+        t = time(.186)
+        snap = wind(t, 7400) * np.exp(-131*t)
+        string = np.sin(sweep(t, 619*ratio, 293*ratio, .008))*np.exp(-44*t)
+        whistle = np.sin(sweep(t, 2170*ratio, 548*ratio, .064))
+        slip = (.44*whistle + .56*wind(t, 4720))*np.exp(-((t-.047)/.039)**2)
+        return np.tanh(.51*snap + .67*string + slip)*env(t,.001,.077)
+
+    yield "arrow", flight(1)
+    volley = signal([(.036,74,.19),(.123,81,.16),(.195,86,.11)], .48)
+    for start, ratio, gain in ((0,.76,.9),(.041,.89,.7),(.094,1.09,.82),(.157,1.18,.63)):
+        i = round(start*RATE)
+        shot = flight(ratio)
+        volley[i:i+len(shot)] += gain*shot
+    yield "volley", volley
+
 
 def encode(samples, peak):
     data = np.rint(samples * (32767 * peak / np.max(np.abs(samples)))).astype("<i2")
@@ -221,7 +273,8 @@ def main():
 
     for name, data in [("music", score()), *effects()]:
         peak = {"music":.5, "bolt":.68, "dash":.26, "click":.57,
-                "spark":.29, "shatter":.61, "warning":.62}.get(name,.79)
+                "spark":.29, "shatter":.61, "warning":.62,
+                "nova":.64, "cleave":.47, "ward":.67, "arrow":.28, "volley":.62}.get(name,.79)
         encoded, pcm = encode(data, peak)
         path = ROOT / (name + ".wav")
         if args.check:

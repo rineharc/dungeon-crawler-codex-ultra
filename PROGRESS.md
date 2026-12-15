@@ -2,11 +2,21 @@
 
 Read [README.md](README.md) and [the verification record](docs/testing.md). The original brief is Unity-RPG-Codex-Prompt.md. The Unity project is at the repository root. All four milestones have implementations. Use silent automation for this user. Pass `-noaudio` to Unity and `-mute` to ordinary Starfall players. QA never plays audio.
 
+## Playable Sunfall heroes
+
+[PR #2](https://github.com/rineharc/dungeon-crawler-codex-ultra/pull/2) merged the guardians at `ddf53a9`. Branch `codex/sunfall-heroes` starts at that merge. [First Light and all other modes](docs/gallery/sunfall/heroes.png) offer a choice of [three heroes](docs/gallery/sunfall/trio.png) before loading. The Cinder Vigil Warrior and Sunfall Archer join the Eclipse Mage. Each has a distinct attack, animation and six-second skill cooldown. The new sounds are synthesized by [compose.py](tools/audio/compose.py).
+
+Hold F or left mouse to attack. Press Q or LT for [Nova](docs/gallery/sunfall/nova.png), [Aegis](docs/gallery/sunfall/ward.png) or [Volley](docs/gallery/sunfall/volley.png). On touch, use the named skill button. Retry keeps the current hero. Choose **Change hero and restart** from pause to switch heroes on the same course. Local times are separate by hero and preserve Mage records. Weekly standings remain shared and the API and schema are unchanged.
+
+Unity passed the combat tests, 18 seeded runs, keyboard Play Mode with the Warrior, rendered hero checks, gamepad and touch. The generator, Go, PostgreSQL and 17 WAV checks also passed. See [verification](docs/testing.md) for coverage.
+
+The [Archer's ranked finish](docs/gallery/sunfall/weekly.png) on seed 42 took 157,800 ms in the temporary local competition. The API and PostgreSQL have stopped. The Linux build and archive in `Builds/` now include all three heroes. Run `./Builds/Linux/Starfall.x86_64` from the repository root. The muted release test used keyboard and mouse to choose the Warrior and change to the Archer.
+
 ## Sunfall guardians
 
 [PR #1](https://github.com/rineharc/dungeon-crawler-codex-ultra/pull/1) merged the Sunfall mage into `main` at `93b88a4`. Branch `codex/sunfall-enemies` starts at that merge. The [Sentinel and Warden](docs/gallery/sunfall/guardians.png) replace both original enemy models across the tutorial and generated courses. They share bronze and garnet details with distinct silhouettes, charge animations and [floor warnings](docs/gallery/sunfall/warnings.png). Damage, targeting, collision, cooldowns, sound and the course layouts are unchanged.
 
-To see both quickly, choose First Light and skip the intro. After the countdown, walk south to the center of the first room and head east through the open passage. The mage is still the only player character. The warrior, archer and class selection remain deferred.
+To see both quickly, choose First Light, pick a hero and skip the intro. After the countdown, walk south to the center of the first room and head east through the open passage.
 
 Unity, Play Mode, both enemy rigs, the simultaneous warnings, five restarts, input checks and 1,000 generator seeds passed. See [verification](docs/testing.md) for details. The Linux player and archive in `Builds/` include the guardian update. Silent release testing used a temporary profile.
 
@@ -27,6 +37,6 @@ The refreshed Linux release is in `Builds/Linux/Starfall.x86_64` and `Builds/Sta
 
 ## Next
 
-Review First Light on a hardware GPU with Detailed graphics. Check both enemies against the mage and the court in motion. Keep new work on feature branches.
+Compare all three heroes on a hardware GPU with Detailed graphics. Play the same seed to evaluate melee risk, ranged damage and cooldown timing. Physical controllers, phone performance and listening tests remain open. Keep new work on feature branches.
 
 Run `bash deployment/local.sh` on a host with a working Docker Compose engine and repeat the weekly test with a disposable database. Install the remaining platform modules, run the [platform checklist](docs/testing.md) and tune mobile performance from device measurements. No external deployment or publishing was performed.
