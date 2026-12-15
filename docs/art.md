@@ -13,7 +13,14 @@ The [selected concept](concepts/sunfall/README.md) guides this pass. The Eclipse
 - [Eclipse.cs](../Assets/Race/Art/Eclipse.cs) defines the ten pieces of the mage, including the moonstone, crescent and boots. Local +Y is up and +Z is forward. The origin is on the floor.
 - [EclipseCloth.cs](../Assets/Race/Art/EclipseCloth.cs) shapes the cowl, face, ivory gown, layered robe and constellation pattern. [Carving.cs](../Assets/Race/Art/Carving.cs) samples curved panels, assigns three bone weights from collar to hem, and stores texture coordinates in the rest pose. The embroidered stars deform with the mantle.
 - [EclipseMotion.cs](../Assets/Race/Art/EclipseMotion.cs) handles breathing, casting, stride, fabric movement, the staff and hit response. [ArtRig.cs](../Assets/Race/Art/ArtRig.cs) shares the meshes across runs and drives animation from the simulation clock.
-- [Characters.cs](../Assets/Race/Art/Characters.cs) defines the existing pursuer and ranged warden. They retain their original telegraphs.
+
+### Guardians
+
+The [Sentinel](../Assets/Race/Art/Sentinel.cs) is a seven-part figure with a raised bronze mask, a swept garnet crest and a split mantle. Its fluted armor and sun emblems repeat the pattern on the gate. The [Warden](../Assets/Race/Art/Warden.cs) has five parts. A double-sided ruby spins inside a suspended astrolabe with folding enamel wings. The shared palette stores metal polish in the alpha channel of the emission texture so matte cloth and reflective trim can share a mesh.
+
+[Characters.cs](../Assets/Race/Art/Characters.cs) drives the march, gauntlet strike, hover, vanes and spinning dial from the trial clock. The dial accelerates through the warning and keeps the extra rotation after release. Damage, movement, attack timing and targeting still come from the trial simulation.
+
+The QA camera shows the two tutorial actors together at the gate from the [front](gallery/sunfall/guardians.png) and [back](gallery/sunfall/guardians-reverse.png). The [guarded passage](gallery/sunfall/shortcut.png) and [simultaneous warnings](gallery/sunfall/warnings.png) show the normal camera and HUD.
 
 ### Court and materials
 

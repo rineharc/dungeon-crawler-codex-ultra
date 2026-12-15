@@ -148,6 +148,42 @@ namespace Starfall
             }
         }
 
+        // Pose the two live tutorial actors by the gate for a shared close-up.
+        // The subsequent shortcut captures use their actual encounter positions.
+        IEnumerator GuardianPortrait()
+        {
+            var guard=trial.foes.Find(e=>!e.ranged);
+            var dial=trial.foes.Find(e=>e.ranged);
+            Require(guard!=null && dial!=null,"tutorial guardians");
+            var homes=(guard.pos,dial.pos,guard.facing,dial.facing,trial.player,view.transform.rotation);
+            var center=trial.gates[0]-Vector2.up*4.43f;
+            try
+            {
+                artCapture=true;
+                trial.player=center-Vector2.up*6+Vector2.right*.27f;
+                guard.pos=center-Vector2.right*1.74f;
+                dial.pos=center+Vector2.right*1.34f;
+                guard.facing=new Vector2(.45f,-1).normalized;
+                dial.facing=new Vector2(-.27f,-1).normalized;
+                view.transform.rotation=Quaternion.Euler(17,0,0);
+                foreach (string label in new[]{"guardians","guardians-reverse"})
+                {
+                    stage.Update(0);
+                    view.orthographicSize=2.03f;
+                    view.transform.position=Stage.At(center,1.4f)-view.transform.forward*34;
+                    yield return Snap(label);
+                    guard.facing=-guard.facing;
+                    dial.facing=-dial.facing;
+                }
+            }
+            finally
+            {
+                artCapture=false;
+                (guard.pos,dial.pos,guard.facing,dial.facing,trial.player,view.transform.rotation)=homes;
+                stage.Update(0);
+            }
+        }
+
         IEnumerator Exercise()
         {
             Directory.CreateDirectory("captures");
@@ -184,6 +220,7 @@ namespace Starfall
             yield return Snap("preview");
             Go(Page.Playing);
             yield return MagePortrait();
+            CheckGuardians();
             timer.Restart();
             var t=trial;
             int marker=Array.FindIndex(t.map.markers,m=>m.kind=="upgrade");
@@ -198,6 +235,7 @@ namespace Starfall
             stage.Update(.016f);
             yield return Snap("sun-gate");
             yield return Study();
+            yield return GuardianPortrait();
             marker=Array.FindIndex(t.map.markers,m=>m.kind=="switch");
             t.player=t.Point(marker);
             t.Step(.016f,17933,new Command{use=true});
@@ -207,6 +245,16 @@ namespace Starfall
             for(int i=0;i<18;i++) t.Step(.016f,20000+i*16,new Command {fire=i==16});
             stage.Update(.29f);
             yield return Snap("shortcut");
+            // Approach the Sentinel during the Warden's first cast.
+            var pursuer=t.foes.Find(e=>!e.ranged);
+            t.player=pursuer.pos+new Vector2(1.38f,-1.13f);
+            for (int i=0;i<23;i++)
+            {
+                t.Step(.016f,20300+i*16,new Command {move=i>=13?Vector2.down:Vector2.zero});
+                stage.Update(.016f);
+            }
+            Require(pursuer.wind>0 && t.foes.Exists(e=>e.ranged && e.wind>0),"both warnings visible");
+            yield return Snap("warnings");
             t.player=t.Point(Array.FindIndex(t.map.markers,m=>m.kind=="exit"));
             t.Step(.016f,38500,default);
             Require(t.won,"exit");

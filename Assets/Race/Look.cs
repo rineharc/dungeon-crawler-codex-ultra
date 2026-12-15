@@ -10,7 +10,7 @@ namespace Starfall
         static Mesh prism;
         static Mesh halo;
         static readonly Dictionary<(string,float),Material> lights=new();
-        public static void Glow(Transform anchor,Vector3 point,string hex,float radius,bool flame=false)
+        public static GameObject Glow(Transform anchor,Vector3 point,string hex,float radius,bool flame=false)
         {
             if (!halo)
             {
@@ -37,6 +37,7 @@ namespace Starfall
             var mesh=light.gameObject.AddComponent<MeshRenderer>();
             mesh.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             mesh.sharedMaterial=mat;
+            return light.gameObject;
         }
         public static Mesh Prism
         {

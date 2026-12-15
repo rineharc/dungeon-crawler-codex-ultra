@@ -2,9 +2,17 @@
 
 Read [README.md](README.md) and [the verification record](docs/testing.md). The original brief is Unity-RPG-Codex-Prompt.md. The Unity project is at the repository root. All four milestones have implementations. Use silent automation for this user. Pass `-noaudio` to Unity and `-mute` to ordinary Starfall players. QA never plays audio.
 
-## Sunfall art pass
+## Sunfall guardians
 
-Branch `codex/character-art-directions` now implements [Sunfall with the Eclipse mage](docs/gallery/sunfall/sun-gate.png). The mage is the only playable class. Her skinned constellation mantle, crescent, moonstone and casting animation use the existing simulation. The Sun Gate, arcade, props, paving, lighting, title and HUD follow the [revised concept](docs/concepts/sunfall/README.md). See [art sources](docs/art.md), [close view](docs/gallery/sunfall/court-detail.png) and [test notes](docs/testing.md). The warrior, archer and class selection are deferred for review.
+[PR #1](https://github.com/rineharc/dungeon-crawler-codex-ultra/pull/1) merged the Sunfall mage into `main` at `93b88a4`. Branch `codex/sunfall-enemies` starts at that merge. The [Sentinel and Warden](docs/gallery/sunfall/guardians.png) replace both original enemy models across the tutorial and generated courses. They share bronze and garnet details with distinct silhouettes, charge animations and [floor warnings](docs/gallery/sunfall/warnings.png). Damage, targeting, collision, cooldowns, sound and the course layouts are unchanged.
+
+To see both quickly, choose First Light and skip the intro. After the countdown, walk south to the center of the first room and head east through the open passage. The mage is still the only player character. The warrior, archer and class selection remain deferred.
+
+Unity, Play Mode, both enemy rigs, the simultaneous warnings, five restarts, input checks and 1,000 generator seeds passed. See [verification](docs/testing.md) for details. The Linux player and archive in `Builds/` include the guardian update. Silent release testing used a temporary profile.
+
+## Sunfall mage art pass
+
+Branch `codex/character-art-directions` introduced [Sunfall with the Eclipse mage](docs/gallery/sunfall/sun-gate.png). Her skinned constellation mantle, crescent, moonstone and casting animation use the existing simulation. The Sun Gate, arcade, props, paving, lighting, title and HUD follow the [revised concept](docs/concepts/sunfall/README.md). See [art sources](docs/art.md), [close view](docs/gallery/sunfall/court-detail.png) and [test notes](docs/testing.md).
 
 Unity verified 24 room prefabs, three textures, three shaders, the 38.5-second tutorial simulation and six seeded completions. The keyboard Play Mode run reached the portal in 33.637 seconds and retried. Linux QA verified one animated mage on entry and after five restarts, virtual gamepad and multitouch controls. Light averaged 31.94 FPS over 90 frames at 1280 × 720 on llvmpipe. The portable generator, Go and silent WAV checks passed. No server, trial rules or audio changes.
 
@@ -19,6 +27,6 @@ The refreshed Linux release is in `Builds/Linux/Starfall.x86_64` and `Builds/Sta
 
 ## Next
 
-Review First Light on a hardware GPU with Detailed graphics. Confirm the mage's silhouette while turning, the gate approach, and readability of the ability warnings. Keep new work on feature branches.
+Review First Light on a hardware GPU with Detailed graphics. Check both enemies against the mage and the court in motion. Keep new work on feature branches.
 
 Run `bash deployment/local.sh` on a host with a working Docker Compose engine and repeat the weekly test with a disposable database. Install the remaining platform modules, run the [platform checklist](docs/testing.md) and tune mobile performance from device measurements. No external deployment or publishing was performed.
