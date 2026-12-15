@@ -256,7 +256,9 @@ namespace Starfall
             hero.position=At(t.player);
             Shader.SetGlobalVector(Focus,hero.position+Vector3.up*1.36f);
             hero.rotation=Quaternion.LookRotation(At(t.facing));
-            Art.Animate(hero,phase,t.player!=previous?1:0,t.cast/t.hero.interval,t.hurt/.9f,t.power/t.hero.duration);
+            var velocity=dt>0 ? hero.InverseTransformDirection(At(t.player-previous))/dt : Vector3.zero;
+            Art.Animate(hero,phase,t.player!=previous?1:0,t.cast/t.hero.interval,t.hurt/.9f,t.power/t.hero.duration,
+                velocity,t.dash/Trial.DashTime);
             heroEffects.Update(phase);
             previous=t.player;
             for (int i=0; i<actors.Length; i++)

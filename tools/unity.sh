@@ -8,12 +8,13 @@ case "${1:-check}" in
   play) method=Play ;;
   prepare) method=Prepare ;;
   linux) method=Linux ;;
+  warrior) method=WarriorLinux ;;
   windows) method=Windows ;;
   mac) method=Mac ;;
   ios) method=IOS ;;
   android) method=Android ;;
   qa) method=LinuxQA ;;
-  *) echo 'Usage: bash tools/unity.sh check|play|prepare|linux|windows|mac|ios|android|qa' >&2; exit 2 ;;
+  *) echo 'Usage: bash tools/unity.sh check|play|prepare|linux|warrior|windows|mac|ios|android|qa' >&2; exit 2 ;;
 esac
 mkdir -p Logs
 log="$PWD/Logs/$method.log"

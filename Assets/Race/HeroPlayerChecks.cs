@@ -16,14 +16,30 @@ namespace Starfall
                 actor=rig;
             }
             Require(actor && actor.transform.position==Stage.At(trial.player),"hero spawn");
-            int count=hero==Hero.Archer ? 9 : hero==Hero.Warrior ? 7 : 10;
-            Require(actor.renderers.Length==count && actor.mid && actor.hem,"hero rig "+hero.name);
+            bool warrior=hero==Hero.Warrior;
+            if (warrior)
+            {
+                var animator=actor.GetComponentInChildren<Animator>();
+                Require(animator && animator.avatar && animator.avatar.isValid && animator.isHuman &&
+                    !animator.enabled,"playable Warrior avatar");
+                Require(actor.left==animator.GetBoneTransform(HumanBodyBones.LeftHand) &&
+                    actor.right==animator.GetBoneTransform(HumanBodyBones.RightHand) &&
+                    actor.footL==animator.GetBoneTransform(HumanBodyBones.LeftFoot) &&
+                    actor.footR==animator.GetBoneTransform(HumanBodyBones.RightFoot),"Warrior limb bindings");
+                var grip=actor.right.Find("Right grip");
+                Require(actor.renderers.Length==3 && grip &&
+                    System.Array.Exists(actor.renderers,r=>r.transform.parent==grip) &&
+                    System.Array.Exists(actor.renderers,r=>r.transform.parent.name=="Left grip"),"Warrior gear");
+            }
+            else Require(actor.renderers.Length==(hero==Hero.Archer ? 9 : 10) && actor.mid && actor.hem,
+                "hero rig "+hero.name);
             foreach (var r in actor.renderers)
             {
+                Require(r && r.enabled && r.gameObject.activeInHierarchy,"active hero part");
                 Mesh mesh;
                 if (r is SkinnedMeshRenderer skin)
                 {
-                    Require(skin.bones.Length==(r.transform==actor.mantle ? 3 : 2),"hero skin");
+                    Require(skin.bones.Length==(warrior ? 67 : r.transform==actor.mantle ? 3 : 2),"hero skin");
                     mesh=skin.sharedMesh;
                 }
                 else mesh=r.GetComponent<MeshFilter>().sharedMesh;
@@ -31,6 +47,77 @@ namespace Starfall
                     Finite(r.bounds.size.sqrMagnitude) && r.bounds.size.magnitude>0,"hero part "+r.name);
             }
             return actor;
+        }
+
+        // Drive the selected player along First Light's clear central aisle.
+        // Measure the feet relative to each other so world travel cannot pass.
+        IEnumerator WarriorTravel(ArtRig actor)
+        {
+            var skin=actor.GetComponentInChildren<SkinnedMeshRenderer>();
+            Require(skin && skin.sharedMaterial.mainTexture && skin.sharedMaterial.GetTexture("_BumpMap"),
+                "Warrior surface maps");
+            var steel=skin.sharedMaterial;
+            var grip=actor.right.Find("Right grip");
+            var offset=grip.localPosition;
+            var rotation=grip.localRotation;
+            const float dt=1/60f;
+            int frame=0;
+            void Tick(Command input)
+            {
+                trial.Step(dt,++frame*1000/60,input);
+                stage.Update(dt);
+                Require(actor.transform.position==Stage.At(trial.player),"Warrior root drift");
+                Require(grip.localPosition==offset && Quaternion.Angle(grip.localRotation,rotation)<.1f,
+                    "Warrior grip drift");
+            }
+            float walk=0, run=0;
+            foreach (bool running in new[]{false,true})
+            {
+                var move=Vector2.down*(running ? 1 : .34f);
+                var start=trial.player;
+                float left=0, right=0;
+                for (int i=0;i<90;i++)
+                {
+                    Tick(new Command { move=move });
+                    float rise=actor.footL.position.y-actor.footR.position.y;
+                    left=Mathf.Max(left,rise);
+                    right=Mathf.Max(right,-rise);
+                    if (i==43) yield return Snap(running ? "warrior-run" : "warrior-walk");
+                }
+                Require(Vector2.Distance(trial.player,start+move*(Trial.Speed*90*dt))<.01f,"Warrior travel");
+                if (running) run=Mathf.Min(left,right);
+                else walk=Mathf.Min(left,right);
+            }
+            Require(walk>.08f && run>walk+.05f,$"Warrior foot lift walk {walk:F2}, run {run:F2}");
+            var before=trial.player;
+            for (int i=0;i<30;i++)
+            {
+                Tick(new Command { dash=i==0, move=i==0 ? Vector2.up : Vector2.zero, aim=Vector2.down });
+                if (i==5) yield return Snap("warrior-dash");
+            }
+            Require(trial.player.y-before.y>4 && trial.dash==0 && trial.recharge>0,"Warrior retreating dash");
+
+            Vector3 LocalFoot(Transform foot) => actor.transform.InverseTransformPoint(foot.position);
+            var lead=LocalFoot(actor.footL);
+            var support=LocalFoot(actor.footR);
+            Require(support.x-lead.x>.4f && lead.z-support.z>.16f,"Warrior standing stance");
+            float startHeight=actor.right.position.y, lift=0, advance=0, stepLift=0;
+            for (int i=0;i<40;i++)
+            {
+                Tick(new Command { fire=i==0 });
+                lift=Mathf.Max(lift,actor.right.position.y-startHeight);
+                var step=LocalFoot(actor.footL)-lead;
+                advance=Mathf.Max(advance,step.z);
+                stepLift=Mathf.Max(stepLift,step.y);
+                Require(Vector3.Distance(LocalFoot(actor.footR),support)<.015f,"Warrior support foot slipped");
+                if (i==9) yield return Snap("cleave");
+            }
+            Require(lift>.25f && advance>.2f && stepLift>.06f && trial.cast==0 &&
+                Vector3.Distance(LocalFoot(actor.footL),lead)<.015f,"Warrior Cleave step and recovery");
+            trial.hurt=.9f;
+            for (int i=0;i<60;i++) Tick(default);
+            Require(skin.sharedMaterial==steel,"Warrior material after hit flash");
+            Debug.Log($"STARFALL QA Warrior walk {walk:F2}, run {run:F2}, Cleave {lift:F2}, step {advance:F2}, rise {stepLift:F2}, dash and gear passed");
         }
 
         // The two extra actors are only for comparing proportions under the
@@ -102,10 +189,15 @@ namespace Starfall
                     PlayerPrefs.GetString("starfall.hero")==hero.model,"hero enters selected map");
                 Go(Page.Playing);
                 var rig=CheckPlayable(hero);
-                if (hero==Hero.Warrior) yield return Lineup();
+                if (hero==Hero.Warrior)
+                {
+                    yield return Lineup();
+                    yield return WarriorTravel(rig);
+                }
                 var t=trial;
                 t.player=t.Center(3)+new Vector2(-.38f,1.5f);
                 var target=t.foes.Find(e=>!e.ranged);
+                int health=target.hp;
                 t.facing=(target.pos-t.player).normalized;
                 stage.Update(0);
                 var start=rig.right.rotation;
@@ -118,6 +210,7 @@ namespace Starfall
                     stage.Update(1/60f);
                 }
                 Require(t.skillRecharge>5 && t.power>0 && Quaternion.Angle(start,rig.right.rotation)>2,"skill motion");
+                if (hero==Hero.Warrior) Require(t.cast>0 && target.hp<health,"Cleave during Aegis");
                 CheckPlayable(hero);
                 yield return Snap(hero.skillCue);
                 Pause();

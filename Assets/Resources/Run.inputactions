@@ -15,6 +15,15 @@
           "initialStateCheck": true
         },
         {
+          "name": "Walk",
+          "type": "Button",
+          "id": "a0613190-6859-4749-9bcb-56ca1cfe6250",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
           "name": "Aim",
           "type": "Value",
           "id": "6c78a122-8188-4153-b6fb-cff3496870c4",
@@ -253,6 +262,17 @@
           "processors": "",
           "groups": "",
           "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "9294e531-6d61-4c21-aaf4-22cc4d28b155",
+          "path": "<Keyboard>/c",
+          "interactions": "",
+          "processors": "",
+          "groups": "",
+          "action": "Walk",
           "isComposite": false,
           "isPartOfComposite": false
         },

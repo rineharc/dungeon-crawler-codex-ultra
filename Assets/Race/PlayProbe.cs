@@ -48,6 +48,14 @@ namespace Starfall
             Debug.Log("STARFALL PLAY clock started");
             Check(page==Page.Playing && timer.IsRunning && trial.ms<200,"clock start");
             var t=trial;
+            Queue(Key.S,Key.C);
+            yield return null;
+            Check(Mathf.Abs(ReadCommand().move.magnitude-.34f)<.001f,"walk modifier");
+            Queue(Key.S);
+            yield return null;
+            Check(ReadCommand().move.magnitude>.99f,"run after walking");
+            Queue();
+            yield return null;
             bool blocked=false;
             int Find(string kind) => Array.FindIndex(t.map.markers,m=>m.kind==kind);
             var goals=new[]{Find("upgrade"),Find("switch"),Find("exit")};

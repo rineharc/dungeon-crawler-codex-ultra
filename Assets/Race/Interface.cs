@@ -189,8 +189,11 @@ namespace Starfall
                     Button($"Effects     {sound.Effects*20}%",x,y+61,426,()=>sound.Set(sound.Music,sound.Effects+1));
                     Button("Graphics     "+(fastGraphics?"Light":"Detailed"),x,y+122,426,()=>ApplyQuality(!fastGraphics));
                     Button("Touch controls     "+(touch?"On":"Off"),x,y+183,426,()=>{touch=!touch; PlayerPrefs.SetInt("touch",touch?1:0);});
-                    Write("Attack while moving. Q or LT uses your skill.",x-32,y+254,490,27,18,Soft);
-                    Write("Press Tab or Y to see the route.",x-32,y+282,490,27,18,Soft);
+                    if (DesktopPlayer)
+                        Button("Fullscreen     "+(Screen.fullScreen?"On":"Off")+"     [F11]",x,y+244,426,ToggleFullscreen);
+                    else
+                        Write("Attack while moving. Q or LT uses your skill.",x-32,y+254,490,27,18,Soft);
+                    Write("Press Tab or Y to see the route.",x-32,y+(DesktopPlayer?304:282),490,27,18,Soft);
                     Button("Back",x,y+343,426,Home);
                     break;
                 case Page.Seed: case Page.Name:

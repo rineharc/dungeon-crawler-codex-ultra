@@ -29,6 +29,9 @@ namespace Starfall
         int focus, priorNavigation, stickId=-1;
         bool touchFire;
         int localBest;
+        static bool DesktopPlayer => Application.platform is RuntimePlatform.LinuxPlayer
+            or RuntimePlatform.WindowsPlayer or RuntimePlatform.OSXPlayer;
+        const string FullscreenKey="starfall.fullscreen";
         string GameType => mode switch
         {
             Mode.Lesson => "FIRST LIGHT",
@@ -39,6 +42,11 @@ namespace Starfall
 
         void Start()
         {
+            // Old builds stored a windowed mode in Unity's own preferences.
+            // Respect explicit launch flags, including fixed-size QA captures.
+            if (DesktopPlayer && !Array.Exists(Environment.GetCommandLineArgs(),
+                arg=>arg is "-screen-fullscreen" or "-screen-width" or "-screen-height"))
+                SetDisplay(PlayerPrefs.GetInt(FullscreenKey,1)==1);
             catalog=JsonUtility.FromJson<Catalog>(catalogSource.text);
             Dungeon.ValidateCatalog(catalog);
             keys=controls.FindActionMap("Trial",true);
@@ -64,6 +72,24 @@ namespace Starfall
 #if STARFALL_QA
             BeginChecks();
 #endif
+        }
+        static void SetDisplay(bool fullscreen)
+        {
+            var display=Screen.currentResolution;
+            if (fullscreen)
+            {
+                Screen.SetResolution(display.width,display.height,FullScreenMode.FullScreenWindow);
+                return;
+            }
+            // Leave room for the desktop and window decorations on smaller displays.
+            float factor=Mathf.Min(1,.85f*Mathf.Min(display.width/1440f,display.height/810f));
+            Screen.SetResolution(Mathf.RoundToInt(1440*factor),Mathf.RoundToInt(810*factor),FullScreenMode.Windowed);
+        }
+        static void ToggleFullscreen()
+        {
+            bool fullscreen=!Screen.fullScreen;
+            SetDisplay(fullscreen);
+            PlayerPrefs.SetInt(FullscreenKey,fullscreen?1:0);
         }
         void ApplyQuality(bool light)
         {
@@ -285,6 +311,7 @@ namespace Starfall
 #if STARFALL_QA
             if (checking) return;
 #endif
+            if (DesktopPlayer && Keyboard.current?.f11Key.wasPressedThisFrame==true) ToggleFullscreen();
             if (busy) return;
             if (Press("Back") || Press("Pause")) { Back(); return; }
             if ((page==Page.Result || page==Page.Pause || page==Page.Playing) && Press("Retry"))
@@ -319,7 +346,7 @@ namespace Starfall
             var input=ReadCommand();
             if (page==Page.Intro)
             {
-                introMove |= input.move.sqrMagnitude>.25f;
+                introMove |= input.move.sqrMagnitude>.09f;
                 introFire |= input.fire;
                 introDash |= input.dash;
                 if (introMove && introFire && introDash) { Begin(trial.map,Mode.Lesson); return; }
@@ -350,6 +377,7 @@ namespace Starfall
         {
             var cmd=new Command { move=keys["Move"].ReadValue<Vector2>(),aim=keys["Aim"].ReadValue<Vector2>(),
                 fire=keys["Fire"].IsPressed(), dash=Press("Dash"), use=Press("Use"), skill=Press("Skill") };
+            if (keys["Walk"].IsPressed()) cmd.move=Vector2.ClampMagnitude(cmd.move,.34f);
             if (cmd.aim.sqrMagnitude>.1f) cmd.fire=true;
             if (Mouse.current!=null && Mouse.current.leftButton.isPressed && Touch.activeTouches.Count==0)
             {

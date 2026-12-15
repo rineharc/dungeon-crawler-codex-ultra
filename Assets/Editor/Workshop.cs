@@ -112,7 +112,7 @@ public static class Workshop
             throw new Exception("Missing scene bindings");
         if (opened) EditorSceneManager.CloseScene(scene,true);
         var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Resources/Run.inputactions");
-        foreach (var key in new[]{"Move","Aim","Fire","Skill","Dash","Use","Pause","Accept","Back","Retry","Map"})
+        foreach (var key in new[]{"Move","Walk","Aim","Fire","Skill","Dash","Use","Pause","Accept","Back","Retry","Map"})
             if (actions == null || actions.FindAction(key)==null) throw new Exception("Missing input "+key);
         string json = Dungeon.Json(Dungeon.Generate(c,42));
         Debug.Log("STARFALL SEED 42 SHA256 "+Dungeon.Hash(json));
@@ -175,11 +175,16 @@ public static class Workshop
         Slice.Run();
         HeroChecks.Run();
         RaceChecks.Run();
+        WarriorRigChecks.Run();
     }
 
     public static void LinuxQA() => Build(BuildTarget.StandaloneLinux64,"QA/Starfall.x86_64",true);
 
-    static void Build(BuildTarget target,string output,bool qa=false)
+    [MenuItem("Starfall/Build/Warrior study (Linux)")]
+    public static void WarriorLinux() => Build(BuildTarget.StandaloneLinux64,
+        "Warrior/Linux/Warrior.x86_64",scene:WarriorRigChecks.StudyScene);
+
+    static void Build(BuildTarget target,string output,bool qa=false,string scene=Scene)
     {
         Verify();
         if (!BuildPipeline.IsBuildTargetSupported(BuildPipeline.GetBuildTargetGroup(target),target))
@@ -188,7 +193,7 @@ public static class Workshop
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
             extraScriptingDefines = qa ? new[]{"STARFALL_QA"} : Array.Empty<string>(),
-            scenes = new[]{Scene}, target=target, locationPathName=path, options=BuildOptions.None });
+            scenes = new[]{scene}, target=target, locationPathName=path, options=BuildOptions.None });
         if (result.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed: "+target);
         Debug.Log("STARFALL BUILT " + path);
     }
