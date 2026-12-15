@@ -13,7 +13,9 @@ namespace Starfall
         internal Renderer[] renderers;
         internal Transform skirt, staff, orb, mid, hem;
         internal float lastPhase, gait, running;
-        internal bool flashed;
+        internal bool flashed, winding;
+        internal float released = -1;
+        internal GameObject flare;
     }
 
     public static partial class Art
@@ -70,7 +72,7 @@ namespace Starfall
             }
 
             if (model.Length == 1) return model[0].Attach(parent, Vector3.zero, Relief);
-            Material shared = kind=="mage" ? Weave : Palette;
+            Material shared = Weave;
 
             var actor = new GameObject(kind);
             actor.transform.SetParent(parent, false);
@@ -96,6 +98,12 @@ namespace Starfall
                 rig.orb = model[9].Attach(rig.staff,model[8].pivot,shared);
             }
             rig.renderers = actor.GetComponentsInChildren<Renderer>();
+            // Flares have their own additive material and stay out of damage flashes.
+            if (kind == "ranged")
+                rig.flare = Look.Glow(rig.head, Vector3.zero, Fire, 1.16f);
+            if (kind == "melee")
+                rig.flare = Look.Glow(rig.head, V(0,.212f,.28f), Fire, .72f);
+            if (rig.flare) rig.flare.SetActive(false);
             return actor.transform;
         }
 
@@ -114,45 +122,13 @@ namespace Starfall
             bool flash = hurt > .48f;
             if (rig.flashed != flash)
             {
-                var tint = flash ? Look.Mat("FFE0B8", 1) : rig.kind=="mage" ? Weave : Palette;
+                var tint = flash ? Look.Mat("FFE0B8", 1) : Weave;
                 foreach (Renderer part in rig.renderers) part.sharedMaterial = tint;
                 rig.flashed = flash;
             }
 
-            if (rig.kind == "mage")
-            {
-                AnimateEclipse(rig,phase,run,cast,hurt);
-                return;
-            }
-
-            float breath = Mathf.Sin(phase * 3.7f), ripple = Mathf.Sin(phase * 5.5f + .4f);
-            if (rig.kind == "ranged")
-            {
-                // Sun warden floats in a lazy figure eight, then raises both
-                // pinions and draws itself up to telegraph a cast.
-                rig.chest.localPosition = rig.chestHome + V(.04f * ripple, .11f * breath + cast * .15f, -.07f * hurt);
-                rig.chest.localRotation = Quaternion.Euler(9 * run - 18 * hurt, 3 * ripple, 4 * breath);
-                rig.head.localRotation = Quaternion.Euler(-6 * run, 4 * breath, 0);
-                rig.mantle.localRotation = Quaternion.Euler(0, 0, phase * 31f + cast * 45);
-                float fan = 12 * ripple + cast * 36;
-                rig.left.localRotation = Quaternion.Euler(-10 * run, -8 * breath, -fan);
-                rig.right.localRotation = Quaternion.Euler(-10 * run, 8 * breath, fan);
-                return;
-            }
-
-            float gait = phase * 10;
-            float swing = Mathf.Sin(gait) * run, lift = Mathf.Cos(gait) * run;
-            float lean = run * 11 - hurt * 16 - cast * 17;
-            float bob = .021f * breath + Mathf.Abs(lift) * .085f - hurt * .055f;
-            rig.chest.localPosition = rig.chestHome + V(.025f * swing, bob, -.04f * hurt);
-            rig.chest.localRotation = Quaternion.Euler(lean, -8 * swing - 11 * cast, 3 * swing);
-            rig.head.localRotation = Quaternion.Euler(-lean * .58f + 2 * breath, 7 * swing + 10 * cast, 2 * ripple);
-            rig.mantle.localRotation = Quaternion.Euler(6 * ripple + run * 26, 6 * swing, 3 * breath);
-
-            rig.left.localRotation = Quaternion.Euler(27 * swing - 75 * cast, 0, -7 - 15 * cast);
-            rig.right.localRotation = Quaternion.Euler(-27 * swing - 109 * cast, 0, 7 + 12 * cast);
-            Stride(rig.footL, rig.leftHome, swing, lift);
-            Stride(rig.footR, rig.rightHome, -swing, -lift);
+            if (rig.kind == "mage") AnimateEclipse(rig,phase,run,cast,hurt);
+            else AnimateGuardian(rig,phase,run,cast,hurt);
         }
     }
 }

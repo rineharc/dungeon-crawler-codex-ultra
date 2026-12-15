@@ -65,13 +65,24 @@ namespace Starfall
             foreach (var e in trial.foes)
             {
                 if (e.hp<=0 || (e.pos-trial.player).sqrMagnitude>280) continue;
-                var p=Project(e.pos,2.9f);
+                // Leave room for the raised tips of the Warden's wings.
+                float markerHeight=e.ranged ? (e.wind>0 ? 4.02f : 3.7f) : 3.28f;
+                var p=Project(e.pos,markerHeight);
                 if (e.wind>0)
                 {
-                    Badge(p,"!","FF9571",30);
-                    Box(new Rect(p.x-24,p.y+17,48*(1-e.wind/e.Delay),4),"FF714E");
+                    p.y-=19;
+                    Diamond(p.x,p.y,21,"471F22");
+                    Diamond(p.x,p.y,21,"FFA66F",1.5f);
+                    Write("!",p.x-10,p.y-12,20,24,16,"FFF1C9");
+                    Box(new Rect(p.x-25,p.y+16,50,6),"481B22");
+                    Box(new Rect(p.x-24,p.y+17,48*(1-e.wind/e.Delay),4),"FF7548");
                 }
-                else for (int j=0;j<e.hp;j++) Box(new Rect(p.x+j*11-e.hp*5.5f,p.y,9,5),"FFA37D");
+                else for (int j=0;j<e.hp;j++)
+                {
+                    float x=p.x+12*(j-(e.hp-1)*.5f);
+                    Diamond(x,p.y,8,"481B22");
+                    Diamond(x,p.y,5,"FF9264");
+                }
             }
             if (page==Page.Intro)
             {

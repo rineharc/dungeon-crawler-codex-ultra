@@ -29,7 +29,14 @@ For the local Linux build, run `./Builds/Linux/Starfall.x86_64` from this worksp
 | Retry | R | Select | Retry on pause or results |
 | Menus | Arrows, Enter, Esc or pointer | D-pad, A, B | Tap |
 
-Use the on-screen keys for a name or seed without a keyboard. Settings cycle music and effects down to silent, switch graphics profiles and show touch controls. Red dashes announce a shot and a ring marks melee range. Enemy windups also show an exclamation mark. Gate and switch labels share a glyph and a name. The map and blessing choice leave the clock running.
+Use the on-screen keys for a name or seed without a keyboard. Settings cycle music and effects down to silent, switch graphics profiles and show touch controls. Gate and switch labels share a glyph and a name. The map and blessing choice leave the clock running.
+
+### Guardians of the shortcut
+
+In **First Light**, wait for the countdown, walk south to the center of the starting room, then head east to meet [both guardians](docs/gallery/sunfall/guardians.png). The diamonds above them show remaining health. When an exclamation mark appears, watch the [red markings on the floor](docs/gallery/sunfall/warnings.png).
+
+- The masked **Sentinel** raises one gauntlet. Move outside the ring before the bar fills.
+- The winged **Warden** spreads its vanes and lights its ruby. Step sideways across the line of arrows to dodge the bolt.
 
 ## Host a weekly competition
 

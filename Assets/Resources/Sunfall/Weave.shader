@@ -57,7 +57,8 @@ Shader "Starfall/Eclipse cloth"
             half4 Frag(Varyings i) : SV_Target
             {
                 half3 albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb;
-                half3 glow=SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,i.uv).rgb*_EmissionColor.rgb;
+                half4 finish=SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,i.uv);
+                half3 glow=finish.rgb*_EmissionColor.rgb;
                 half grain=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,i.thread).g-.51h;
                 half3 normal=normalize(i.normal);
                 half3 view=GetWorldSpaceNormalizeViewDir(i.world);
@@ -74,6 +75,14 @@ Shader "Starfall/Eclipse cloth"
                 half teal=saturate((albedo.g-albedo.r)*15);
                 half glint=pow(saturate(dot(normal,normalize(sun.direction+view))),24);
                 half3 color=albedo*(sky+bounce+key)*clamp(1.04h+grain*1.7h,.64h,1.39h);
+                // Reflections of cool sky and warm paving meet at a darker
+                // horizon on the curved bronze. The cloth has zero polish.
+                half elevation=reflect(-view,normal).y;
+                half3 reflection=lerp(half3(1.22h,.79h,.48h),half3(.92h,1.25h,1.65h),
+                                      smoothstep(-.07h,.12h,elevation));
+                half3 metal=albedo*(reflection*(.28h+.74h*abs(elevation))+.54h*key);
+                metal+=half3(1,.87h,.63h)*(1.6h*glint*sun.shadowAttenuation+.17h*rim*rim);
+                color=lerp(color,metal*clamp(1+grain*1.25h,.69h,1.29h),finish.a);
                 color+=half3(.44h,.72h,.85h)*teal*(.012h+.09h*side)*side;
                 color+=half3(1,.72h,.36h)*(rim*rim*.11h+glint*_Smoothness)*(.15h+beam);
                 color+=glow*(.89h+side*.65h);

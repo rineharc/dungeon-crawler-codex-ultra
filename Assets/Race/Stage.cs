@@ -53,8 +53,44 @@ namespace Starfall
                 stone.Ring(Vector3.up*.041f,.70f,.025f,"F7DE9F",40,.21f);
                 stone.Inlay(new Vector3(0,.042f,.71f),new Vector3(0,.042f,1.02f),.22f,.005f,Mint,.55f);
             }
-            else stone.Ring(Vector3.up*.04f,.56f,.038f,"7E402F",32,0);
+            else
+            {
+                stone.Ring(Vector3.up*.04f,.56f,.055f,"622732",32,0);
+                stone.Ring(Vector3.up*.042f,.536f,.02f,"E48447",32,.19f);
+            }
             stone.Attach(Node("Compass",actor),false);
+        }
+
+        static Transform Warning(Transform parent, bool ranged)
+        {
+            var warning = Node("Telegraph",parent);
+            var lines = new Stonework();
+            var p = Vector3.up*.08f;
+            if (ranged)
+            {
+                // Keep the original 24 marks and widening lane. Each point
+                // indicates the locked direction even after the player dodges.
+                for (int j=0; j<24; ++j)
+                {
+                    Vector3 tail = p + Vector3.forward*(.305f+j*.55f);
+                    Vector3 tip = tail + Vector3.forward*.39f;
+                    lines.Inlay(tail,tip,.156f,.036f,"842232",.24f);
+                    lines.Inlay(tail+Vector3.up*.003f,tip+Vector3.up*.003f,.124f,.01f,Red,1);
+                }
+            }
+            else
+            {
+                // The outer edge remains the exact damage radius.
+                lines.Ring(p,2.45f,.19f,"802234",64,.2f);
+                lines.Ring(p+Vector3.up*.004f,2.43f,.132f,Red,64,1);
+                for (int j=0; j<24; ++j)
+                {
+                    var ray = Quaternion.Euler(0,j*15,0)*Vector3.forward;
+                    lines.Inlay(p+ray*2.26f,p+ray*(j%3==0 ? 1.88f : 2.08f),.18f,0,Red,1);
+                }
+            }
+            lines.Attach(warning,false);
+            return warning;
         }
         public Stage(Camera camera, Trial trial)
         {
@@ -84,15 +120,7 @@ namespace Starfall
                 var e = t.foes[i];
                 actors[i] = Art.Create(e.ranged ? "ranged" : "melee",root);
                 Foot(actors[i],false);
-                var warning = warnings[i] = Node("Telegraph",root);
-                var lines = new Stonework();
-                if (e.ranged)
-                {
-                    for (int j = 0; j < 24; j++)
-                        lines.Block(new Vector3(0,.08f,.5f+j*.55f),.13f,.39f,.04f,Red,0,1);
-                }
-                else lines.Ring(Vector3.up*.08f,2.45f,.14f,Red,32,1);
-                lines.Attach(warning);
+                warnings[i] = Warning(root,e.ranged);
             }
 
             locks = new Transform[t.gates.Length];

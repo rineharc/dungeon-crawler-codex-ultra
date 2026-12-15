@@ -44,7 +44,13 @@ namespace Starfall
             int x = Swatches.Count % Size, y = Swatches.Count / Size;
             ink.SetPixel(x, y, color);
             Color emission = (color.linear * (level / 32f)).gamma;
-            emission.a = 1;
+            // The emission sheet has a free linear channel. Keep the metal
+            // polish with its swatch, including on parts with fabric and trim.
+            emission.a = hex switch
+            {
+                Gleam => 1f, Gilt => .89f, Bronze => .72f, Iron => .55f,
+                _ => 0
+            };
             light.SetPixel(x, y, emission);
             uv = new Vector2((x + .5f) / Size, (y + .5f) / Size);
             Swatches.Add(key, uv);
@@ -59,7 +65,7 @@ namespace Starfall
                 var palette=Palette;
                 if (!weave)
                 {
-                    weave=new Material(Resources.Load<Shader>("Sunfall/Weave")) {name="Eclipse silk"};
+                    weave=new Material(Resources.Load<Shader>("Sunfall/Weave")) {name="Sunfall figures"};
                     weave.SetTexture("_BaseMap",palette.GetTexture("_BaseMap"));
                     weave.SetTexture("_EmissionMap",light);
                     weave.SetTexture("_Grain",Resources.Load<Texture2D>("Sunfall/Travertine"));
