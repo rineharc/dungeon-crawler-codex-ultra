@@ -11,6 +11,6 @@ Read [README.md](README.md) and [the verification record](docs/testing.md). The 
 
 ## Next
 
-The [character art study](docs/concepts/first-pass/README.md) explores three directions for a selectable mage, warrior and archer. The art direction is open. Character selection and distinct class abilities are planned for a later pass. The playable build still uses the original mage.
+The [revised Sunfall study](docs/concepts/sunfall/README.md) combines the Eclipse mage, Cinder Vigil warrior and Sunfall archer from the [first pass](docs/concepts/first-pass/README.md). It is a concept for review. Character selection and distinct class abilities are planned for a later pass. The playable build still uses the original mage.
 
 Run `bash deployment/local.sh` on a host with a working Docker Compose engine and repeat the weekly test with a disposable database. Install the remaining platform modules, run the [platform checklist](docs/testing.md) and tune mobile performance from device measurements. No external deployment or publishing was performed.
