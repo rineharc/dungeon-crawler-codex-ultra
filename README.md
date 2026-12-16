@@ -16,7 +16,11 @@ The desktop game starts in borderless fullscreen at your display’s resolution.
 
 **Random run** creates a new multi-room course. **Enter seed** takes a signed 32-bit integer. The map shows both Twin seals. Light them in either order. A longer side path can supply a heal.
 
+**Enter seed → 42** to see [all ten new guardians](docs/gallery/sunfall/court-guardians.jpg), the ten usable objects and all 24 new scenery models. From the landing, go around the central wall and take the west passage to find the [Sunfang Lion and treasure chest](docs/gallery/sunfall/court-chest.png). Chronos guards the exit on this seed.
+
 ## Choose a hero
+
+**Settings → Graphics → Detailed** enables up to 8K base color on desktop. Light and mobile use up to 2K. The [hero texture guide](docs/art.md#hero-models-and-animation) includes close-ups of all three playable characters.
 
 Every course starts with a choice. Click or tap a portrait, or use the arrows or stick and confirm with Enter or gamepad A. The picker remembers your last hero. Each hero has six health, the same movement speed and dash, and a skill that recharges in six seconds.
 
@@ -28,7 +32,7 @@ Every course starts with a choice. Click or tap a portrait, or use the arrows or
 
 For any hero, choosing Windstep instead of Prism reduces dash recovery from 2.35 to 1.35 seconds. **Retry** keeps your hero and map and resets blessings and cooldowns. To try a different hero on the same map, choose **Change hero and restart** on pause or **Change hero** on results.
 
-Local bests are separate by hero, exact map hash and rules version. Existing times count toward the Mage. First Light has its own map and best, separate from generated seed 0. The weekly leaderboard is shared across heroes.
+Local bests are separate by hero, exact map hash and rules version. Offline generated runs with the new encounters have their own best times. First Light and weekly play retain their existing records. First Light has its own map and best, separate from generated seed 0. The weekly leaderboard is shared across heroes.
 
 ## Controls
 
@@ -61,6 +65,12 @@ In **First Light**, wait for the countdown, walk south to the center of the star
 
 - The masked [**Sentinel**](docs/concepts/sentinel/README.md) raises one gauntlet. Move outside the ring before the bar fills.
 - The winged [**Warden**](docs/concepts/warden/README.md) spreads its vanes and lights its ruby. Step sideways across the line of arrows to dodge the bolt.
+
+### Encounters in generated runs
+
+Watch the red circle or aiming line and the warning bar. A Lion crouches before it pounces. A Serpent spreads its hood before firing. Chronos draws all six arms back. The new foes and scenery also appear in weekly play, where the original attack timing and health values still apply.
+
+In **Random run** and **Enter seed**, watch for gold or violet rings. Use **E**, gamepad **X** or **Use** nearby. The blue pressure plate activates underfoot. The red dial gives you a short warning to step away. Dash through the barricade for a free dash reset. See the [full list of effects](docs/concepts/expansion/README.md#interactive-objects).
 
 ## Host a weekly competition
 

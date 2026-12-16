@@ -2,6 +2,16 @@
 
 Read [README.md](README.md) and [the verification record](docs/testing.md). The original brief is Unity-RPG-Codex-Prompt.md. The Unity project is at the repository root. All four milestones have implementations. Use silent automation for this user. Pass `-noaudio` to Unity and `-mute` to ordinary Starfall players. QA never plays audio.
 
+## Hero textures and model collection
+
+The [three playable heroes](docs/gallery/sunfall/hero-textures.png) now use new Smart Mesh P2 bodies from the original standing references. The Mage uses the supplied web model. The Warrior and Archer use new Tripo exports. All 12 original clips and their gameplay timings are unchanged. Detailed graphics supports 8K base color on desktop. Light and mobile use up to 2K. See [the art guide](docs/art.md#hero-models-and-animation) and [verification record](docs/testing.md#hero-texture-checks).
+
+Tripo Studio generated all [44 expansion models](docs/concepts/expansion/README.md) from individual PNGs. The [10 enemies](docs/gallery/sunfall/expansion-enemies.png), [10 interactive props](docs/gallery/sunfall/expansion-interactives.png) and [24 scenery models](docs/gallery/sunfall/expansion-scenery.png) are available in the offline viewer at `Builds/Expansion/index.html`. The Assassin, Colossus and Dryad have three in-place clips each. All 44 now appear in the playable dungeon. The other seven enemies use new skinned rigs animated in code. See the [Unity captures](docs/gallery/sunfall/court-guardians.jpg) and [interaction guide](docs/concepts/expansion/README.md#interactive-objects). Seed 42 covers the collection. Offline generated runs have separate local bests. Weekly races keep their original combat timing, marker layout and split IDs.
+
+The [expansion checks](docs/testing.md#court-expansion-checks) passed alongside the three hero loadouts, 18 simulated races, keyboard Play Mode run and rendered Linux QA player. The silent 20-second preview is `Builds/Expansion/Court-Guardians.mp4`.
+
+Local outputs include the animated Blender, FBX and GLB models in `Builds/Heroes-Refit/Starfall-Heroes.zip`, the gameplay preview in `Builds/Heroes-Refit/Starfall-Heroes.mp4` and the Linux release in `Builds/Starfall-Linux-x86_64.tar.gz`. The standing references and prompts are in `Builds/Concepts/Starfall-Hero-References.zip`. The earlier texture-only comparison remains in `Builds/Heroes8K/Review/index.html`.
+
 ## Sunfall portal and shrines
 
 First Light now has a [blessing lotus](docs/gallery/sunfall/blessing-play.png), [compass seal](docs/gallery/sunfall/seal-play.png) and [exit portal](docs/gallery/sunfall/portal-play.png). Generated courses also have a [healing fountain](docs/gallery/sunfall/healing-play.png). The existing trial markers, interaction distances and gameplay effects are unchanged.
