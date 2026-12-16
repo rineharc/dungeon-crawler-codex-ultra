@@ -15,7 +15,7 @@ namespace Starfall
         readonly MaterialPropertyBlock state=new MaterialPropertyBlock();
         float lastTime=float.NaN;
 
-        internal PortalVeil(Transform parent, Vector3 center, float radius)
+        internal PortalVeil(Transform parent, Vector3 center, float radius, bool corrupted=false)
         {
             if (!disk) disk=Disk();
             if (!veil) veil=new Material(Resources.Load<Shader>("Sunfall/PortalVeil")) { name="Astral veil" };
@@ -28,6 +28,7 @@ namespace Starfall
             surface.receiveShadows=false;
             surface.lightProbeUsage=LightProbeUsage.Off;
             surface.reflectionProbeUsage=ReflectionProbeUsage.Off;
+            state.SetFloat("_Corruption",corrupted ? 1 : 0);
             Pose(0);
         }
 

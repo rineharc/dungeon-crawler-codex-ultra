@@ -36,9 +36,12 @@ namespace Starfall
             Application.logMessageReceived += FailOnError;
             var args=Environment.GetCommandLineArgs();
             if (Array.IndexOf(args,"-mageMotion")>=0) StartCoroutine(MotionCapture(Hero.Mage));
+            else if (Array.IndexOf(args,"-warriorMotion")>=0) StartCoroutine(MotionCapture(Hero.Warrior));
             else if (Array.IndexOf(args,"-archerMotion")>=0) StartCoroutine(MotionCapture(Hero.Archer));
             else if (Array.IndexOf(args,"-guardianMotion")>=0) StartCoroutine(GuardianMotionCapture());
             else if (Array.IndexOf(args,"-relicMotion")>=0) StartCoroutine(RelicMotionCapture());
+            else if (Array.IndexOf(args,"-court")>=0)
+                StartCoroutine(ExpansionCapture(Array.IndexOf(args,"-movie")>=0));
             else StartCoroutine(Exercise());
         }
         void FailOnError(string message,string trace,LogType level)
@@ -76,11 +79,8 @@ namespace Starfall
                 for (int i=0;i<16;i++) Require(Finite(matrix[i]),"invalid transform on "+bone.name);
             }
 
-            var body=Array.Find(actor.renderers,r=>r is SkinnedMeshRenderer skin && skin.bones.Length==67)
-                as SkinnedMeshRenderer;
-            Require(body && actor.mantle.GetComponent<SkinnedMeshRenderer>(),hero.name+" body and cloth");
-            Require(body.sharedMaterial.GetTexture("_BumpMap") &&
-                body.sharedMaterial.GetTexture("_MetallicGlossMap"),hero.name+" surface maps");
+            var body=CheckBody(actor);
+            Require(actor.mantle.GetComponent<SkinnedMeshRenderer>(),hero.name+" cloth");
             foreach (var part in actor.renderers)
             {
                 var mat=part.sharedMaterial;
@@ -114,8 +114,7 @@ namespace Starfall
             return actor;
         }
 
-        // -mageMotion and -archerMotion record the live First Light actor
-        // and effects. Step the simulation once per frame at a fixed rate.
+        // Record each playable hero in First Light at a fixed simulation rate.
         IEnumerator MotionCapture(Hero hero)
         {
             var folder=hero.model+"-motion";
@@ -131,7 +130,8 @@ namespace Starfall
             trial.player=trial.gates[0]-Vector2.up*4.55f;
             trial.facing=new Vector2(archer ? .72f : .38f,-1).normalized;
             stage.Update(0);
-            CheckRangedHero(hero,"motion capture");
+            if (hero==Hero.Warrior) CheckBody(CheckPlayable(hero));
+            else CheckRangedHero(hero,"motion capture");
             const int fps=30;
             for (int frame=0;frame<8*fps;frame++)
             {
@@ -344,6 +344,7 @@ namespace Starfall
             Go(Page.Playing);
             yield return MagePortrait();
             GuardianChecks.Run();
+            ExpansionChecks.Run();
             var relics=RelicChecks.Run();
             relics.CheckMarkers(trial);
             yield return RelicGallery(false);

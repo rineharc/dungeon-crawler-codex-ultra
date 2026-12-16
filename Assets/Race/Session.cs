@@ -91,10 +91,30 @@ namespace Starfall
             SetDisplay(fullscreen);
             PlayerPrefs.SetInt(FullscreenKey,fullscreen?1:0);
         }
+        static int HeroMipLimit(bool light)
+        {
+#if UNITY_STANDALONE
+            // Two discarded levels take the 8192 desktop maps down to 2048.
+            if (light || SystemInfo.maxTextureSize<4096) return 2;
+            int memory=SystemInfo.graphicsMemorySize;
+            // Mesa's CPU renderer uses system RAM even when Unity reports a
+            // small dedicated memory size. Use the same budget as unknown VRAM.
+            if (memory<=0 || SystemInfo.graphicsDeviceName.StartsWith("llvmpipe",StringComparison.OrdinalIgnoreCase))
+                memory=SystemInfo.systemMemorySize/8;
+            if (memory<1024) return 2;
+            if (memory<2048 || SystemInfo.maxTextureSize<8192) return 1;
+#endif
+            // Non-desktop builds already import at 2048 in both profiles.
+            return 0;
+        }
         void ApplyQuality(bool light)
         {
             fastGraphics=light;
             QualitySettings.SetQualityLevel(light?0:1,true);
+            QualitySettings.SetTextureMipmapLimitSettings("HeroBodies",new TextureMipmapLimitSettings {
+                limitBiasMode=TextureMipmapLimitBiasMode.OverrideGlobalLimit,
+                limitBias=HeroMipLimit(light)
+            });
             view.GetUniversalAdditionalCameraData().renderPostProcessing=!light;
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=Application.isMobilePlatform && light ? 30 : 60;
@@ -149,11 +169,11 @@ namespace Starfall
         {
             yield return null;
             stage?.Dispose();
-            trial=new Trial(catalog,m,selectedHero);
+            trial=new Trial(catalog,m,selectedHero,weekly:mode==Mode.Ranked || mode==Mode.Practice);
             stage=new Stage(view,trial);
             trial.effect=Effect;
             string hash=(mode==Mode.Ranked || mode==Mode.Practice) ? weekly.hash : Dungeon.Hash(Dungeon.Json(m));
-            bestKey=trial.hero.BestKey(m.rules,hash);
+            bestKey=trial.hero.BestKey(mode==Mode.Random ? m.rules+".court" : m.rules,hash);
             localBest=PlayerPrefs.GetInt(bestKey,0);
             yield return null; // The environment and all actors have rendered before the API clock starts.
             if (mode==Mode.Ranked)
@@ -174,13 +194,15 @@ namespace Starfall
 
         void Effect(string kind,Vector2 p)
         {
+            if (trial.reward!=null) Say(trial.reward);
+            if (kind=="hint") return;
             stage.Burst(kind,p);
             sound.Play(kind);
             if (kind=="hurt") flash=.25f;
             if (kind=="switch")
                 Say(trial.switches==trial.total ? "All seals broken   /   Return to the portal" :
                     $"Seal lit   /   {trial.switches} of {trial.total}");
-            if (kind=="upgrade") Say(trial.swift?"Windstep   /   Faster dash":trial.pierce?"Prism   /   "+trial.hero.prism:"Vitality restored");
+            if (kind=="upgrade" && trial.reward==null) Say(trial.swift?"Windstep   /   Faster dash":trial.pierce?"Prism   /   "+trial.hero.prism:"Vitality restored");
         }
 
         void End()
