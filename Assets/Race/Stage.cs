@@ -16,6 +16,8 @@ namespace Starfall
         readonly Transform root, hero, valley;
         readonly Transform[] rooms, actors, warnings, locks;
         readonly CourtRelic[] relics;
+        readonly EncounterArt[] encounters;
+        float foePhase;
         static readonly int Focus = Shader.PropertyToID("_StarfallFocus");
         readonly List<Transform> shots = new List<Transform>();
         readonly List<Transform> arrows = new List<Transform>();
@@ -124,7 +126,7 @@ namespace Starfall
             for (int i = 0; i < actors.Length; i++)
             {
                 var e = t.foes[i];
-                actors[i] = Art.Create(e.ranged ? "ranged" : "melee",root);
+                actors[i] = Expansion.Spawn(e,root);
                 Foot(actors[i],false);
                 warnings[i] = Warning(root,e.ranged);
             }
@@ -155,6 +157,9 @@ namespace Starfall
                 if (kind!="start") relics[i]=CourtRelic.Spawn(kind,baseNode,color);
                 stone.Attach(baseNode);
             }
+            encounters=new EncounterArt[t.objects.Count];
+            for (int i=0;i<encounters.Length;i++)
+                encounters[i]=new EncounterArt(t.objects[i],rooms[Trial.RoomAt(t.map,t.objects[i].pos)]);
             camera.orthographic = true;
             camera.transform.rotation = Quaternion.Euler(48,0,0);
             previous = t.player;
@@ -224,6 +229,8 @@ namespace Starfall
         public void Update(float dt, float preview=0)
         {
             phase+=dt;
+            if (t.stasis<=0) foePhase+=dt;
+            foreach (var item in encounters) item.Pose(phase);
             Vector2 anchor=Vector2.Lerp(t.player,t.gates[0]-Vector2.up*4,preview);
             camera.orthographicSize=Mathf.Max(8.1f,11.2f/camera.aspect);
             var target=At(anchor,1.75f);
@@ -254,7 +261,7 @@ namespace Starfall
                 if (!show) continue;
                 tr.position=At(e.pos);
                 if (e.facing!=Vector2.zero) tr.rotation=Quaternion.LookRotation(At(e.facing));
-                Art.Animate(tr,phase+i,e.running?1:0,e.wind>0?1-e.wind/e.Delay:0,e.hurt/.16f);
+                Art.Animate(tr,foePhase+i,e.running?1:0,e.wind>0?1-e.wind/e.Delay:0,e.hurt/.16f);
                 if (e.wind<=0) continue;
                 var warn=warnings[i];
                 warn.SetPositionAndRotation(tr.position,tr.rotation);
@@ -286,7 +293,7 @@ namespace Starfall
                 if (gems==shots.Count) shots.Add(Gem(root,Mint,Vector3.zero,Vector3.one));
                 var tr=shots[gems++];
                 tr.gameObject.SetActive(true);
-                tr.SetPositionAndRotation(At(s.pos,1),direction*Quaternion.Euler(0,0,phase*540));
+                tr.SetPositionAndRotation(At(s.pos,1),direction*Quaternion.Euler(0,0,(s.hostile ? foePhase : phase)*540));
                 tr.localScale=s.hostile ? Vector3.one*.59f : new Vector3(.25f,.25f,1.02f);
                 tr.GetComponent<MeshRenderer>().sharedMaterial=Look.Mat(s.hostile ? Red : Mint,1.65f);
             }

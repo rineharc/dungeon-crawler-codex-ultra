@@ -2,6 +2,7 @@ Shader "Starfall/Portal Veil"
 {
     Properties
     {
+        [HideInInspector] _Corruption("Corrupted portal",Float) = 0
         [HideInInspector] _Phase("Trial time",Float) = 0
     }
     SubShader
@@ -23,7 +24,7 @@ Shader "Starfall/Portal Veil"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float _Phase;
+                float _Phase, _Corruption;
             CBUFFER_END
             float3 _StarfallFocus;
 
@@ -150,7 +151,9 @@ Shader "Starfall/Portal Veil"
                 float2 q = i.hero.xy/float2(.82,1.22);
                 float behind = smoothstep(-.38,.18,i.hero.z)*(1-smoothstep(.85,2.6,i.hero.z));
                 alpha *= 1-.60*behind*(1-smoothstep(.28,1.46,dot(q,q)));
-                return half4(Sky(i.disk,_Phase)*alpha,alpha);
+                float3 sky=Sky(i.disk,_Phase*(1-2*_Corruption));
+                float3 eclipse=float3(sky.b*.95,sky.g*.21,sky.b*.62+sky.g*.42);
+                return half4(lerp(sky,eclipse,_Corruption)*alpha,alpha);
             }
             ENDHLSL
         }

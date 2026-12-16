@@ -61,9 +61,7 @@ namespace Starfall
         // Measure the feet relative to each other so world travel cannot pass.
         IEnumerator WarriorTravel(ArtRig actor)
         {
-            var skin=actor.GetComponentInChildren<SkinnedMeshRenderer>();
-            Require(skin && skin.sharedMaterial.mainTexture && skin.sharedMaterial.GetTexture("_BumpMap"),
-                "Warrior surface maps");
+            var skin=CheckBody(actor);
             var steel=skin.sharedMaterial;
             var grip=actor.right.Find("Right grip");
             var offset=grip.localPosition;
@@ -128,9 +126,36 @@ namespace Starfall
             Debug.Log($"STARFALL QA Warrior walk {walk:F2}, run {run:F2}, Cleave {lift:F2}, step {advance:F2}, rise {stepLift:F2}, dash and gear passed");
         }
 
+        static SkinnedMeshRenderer CheckBody(ArtRig actor)
+        {
+            var body=System.Array.Find(actor.renderers,r=>r is SkinnedMeshRenderer skin && skin.bones.Length==67)
+                as SkinnedMeshRenderer;
+            Require(body,actor.kind+" body");
+            var mat=body.sharedMaterial;
+            Require(mat && mat.shader.name=="Universal Render Pipeline/Lit" && mat.GetTexture("_BaseMap"),
+                actor.kind+" body material");
+            Require(!mat.GetTexture("_BumpMap") && !mat.GetTexture("_MetallicGlossMap") &&
+                mat.GetFloat("_Metallic")==0 && mat.GetFloat("_Smoothness")==.5f,
+                actor.kind+" matching base color only");
+            return body;
+        }
+
+        // Check what the built player actually uploads, including changes to
+        // already-loaded skins when switching graphics profiles.
+        static void CheckBodyTextures(ArtRig actor,bool light)
+        {
+            Require(QualitySettings.GetQualityLevel()==(light?0:1),"hero graphics profile");
+            var map=CheckBody(actor).sharedMaterial.GetTexture("_BaseMap") as Texture2D;
+            int limit=HeroMipLimit(light);
+            const int size=8192;
+            Require(map && map.width==size && map.height==size && map.mipmapCount>1 &&
+                map.activeMipmapLimit==limit,$"{actor.kind} _BaseMap expected {size}px with mip limit {limit}");
+            Debug.Log($"STARFALL QA {(light?"Light":"Detailed")} {actor.kind} _BaseMap {map.graphicsFormat} {size}px -> {size>>limit}px");
+        }
+
         // The two extra actors are only for comparing proportions under the
         // same light. Each individual gameplay shot uses the selected player.
-        IEnumerator Lineup()
+        IEnumerator Lineup(ArtRig warrior)
         {
             var center=trial.gates[0]-Vector2.up*4.55f;
             int stone=System.Array.FindIndex(trial.map.markers,m=>m.kind=="upgrade");
@@ -146,6 +171,8 @@ namespace Starfall
                 trial.player=center;
                 var mage=Art.Create("mage",extras.transform);
                 var archer=Art.Create("archer",extras.transform);
+                var trio=new[]{mage.GetComponent<ArtRig>(),warrior,archer.GetComponent<ArtRig>()};
+                Debug.Log($"STARFALL QA max texture {SystemInfo.maxTextureSize}px, graphics memory {SystemInfo.graphicsMemorySize} MB");
                 mage.position=Stage.At(center-Vector2.right*2.48f);
                 archer.position=Stage.At(center+Vector2.right*2.55f);
                 Look.Glow(mage.GetComponent<ArtRig>().orb,Vector3.zero,"5AE9FF",.86f);
@@ -161,6 +188,21 @@ namespace Starfall
                     view.transform.rotation=Quaternion.Euler(16,0,0);
                     view.transform.position=Stage.At(center,1.47f)-view.transform.forward*34;
                     yield return Snap(front?"trio":"trio-back");
+                    if (!front) continue;
+                    view.orthographicSize=.64f;
+                    view.transform.rotation=Quaternion.Euler(8,0,0);
+                    foreach (var actor in trio)
+                    {
+                        CheckBodyTextures(actor,false);
+                        view.transform.position=actor.head.position-Vector3.up*.12f-view.transform.forward*34;
+                        yield return Snap(actor.kind+"-portrait");
+                    }
+                }
+                foreach (bool light in new[]{true,false})
+                {
+                    ApplyQuality(light);
+                    yield return null;
+                    foreach (var actor in trio) CheckBodyTextures(actor,light);
                 }
             }
             finally
@@ -199,7 +241,7 @@ namespace Starfall
                 var rig=hero==Hero.Archer ? CheckRangedHero(hero,"entering play") : CheckPlayable(hero);
                 if (hero==Hero.Warrior)
                 {
-                    yield return Lineup();
+                    yield return Lineup(rig);
                     yield return WarriorTravel(rig);
                 }
                 else if (hero==Hero.Archer)

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enemy concepts · Starfall</title>
+<style>
+  :root { --paper:#fff1d3; --gold:#f7ca82; --mint:#8ee2dd; --edge:#826f50; --night:#091619; }
+  * { box-sizing:border-box }
+  body {
+    margin:0 auto; padding:clamp(14px,2.3vw,36px); max-width:1650px;
+    color:var(--paper); background:radial-gradient(ellipse at top,#203b3d,transparent 65%) no-repeat var(--night);
+    font:16px "Fira Sans",system-ui,sans-serif; text-align:center;
+  }
+  header { margin-bottom:clamp(18px,2vw,30px) }
+  header div { display:flex; align-items:center; justify-content:center; gap:18px;
+    color:var(--gold); letter-spacing:.3em; font-size:13px }
+  header div::before, header div::after { content:""; width:5rem; height:1px; background:var(--edge) }
+  h1, strong { font:normal clamp(1.15rem,1.55vw,1.6rem)/1.1 "Liberation Serif",Georgia,serif }
+  h1 { font-size:clamp(2.1rem,3.6vw,3.25rem); margin:.15em 0 0 }
+  main { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(10px,1.25vw,20px) }
+  a, button { color:inherit; cursor:pointer }
+  main a { display:grid; grid-template-rows:auto auto 1fr; background:#142529; border:1px solid var(--edge);
+    text-decoration:none; padding-bottom:14px }
+  main a:hover, button:hover { background:#223d3f; border-color:var(--gold) }
+  :focus-visible { outline:3px solid var(--gold); outline-offset:3px }
+  main img { display:block; width:100%; aspect-ratio:1; object-fit:contain; background:#ded5d3;
+    border-bottom:1px solid var(--edge) }
+  a:nth-child(2) img, a:nth-child(8) img { background:#d8d0d0 }
+  a:last-child strong { font-size:clamp(1.1rem,1.4vw,1.4rem) }
+  small { display:flex; gap:.75em; justify-content:center; align-items:center; margin:12px 0 6px;
+    font-size:.71rem; letter-spacing:.13em; text-transform:uppercase; color:var(--gold) }
+  small span { display:flex; align-items:center; gap:.75em; color:var(--mint) }
+  small span::before { content:""; width:5px; height:5px; transform:rotate(45deg); background:var(--gold) }
+  strong { display:block; padding:0 6px; text-wrap:balance }
+  dialog { width:100%; max-width:none; height:100%; max-height:none; padding:0; border:0;
+    background:transparent; color:var(--paper) }
+  dialog::backdrop { background:#071113f7 }
+  dialog[open] { display:grid; grid-template-rows:minmax(0,1fr) auto }
+  body:has(dialog[open]) { overflow:hidden }
+  #original { min-height:0; min-width:0; width:fit-content; height:fit-content;
+    max-width:100%; max-height:100%; place-self:center; cursor:zoom-in }
+  #original img { display:block; width:100%; height:100%; object-fit:contain }
+  nav { display:flex; align-items:center; justify-content:center; padding:14px 6px;
+    gap:12px; background:var(--night); border-top:1px solid var(--edge) }
+  #caption { width:min(60vw,28rem) }
+  #caption small { margin:0 0 5px }
+  button { font:26px/1 Georgia,serif; color:var(--gold); background:#142529;
+    width:44px; height:44px; border:1px solid var(--edge) }
+  #close { position:absolute; top:12px; right:12px }
+  @media (max-width:1050px) { main { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+  @media (max-width:680px) { main { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+  @media (max-width:380px) { main { grid-template-columns:1fr } }
+  @page { size:landscape; margin:9mm }
+  @media print {
+    :root { --gold:#63451e; --paper:#141c1c; --mint:#18504a }
+    body, main a { background:white; padding:0 }
+    header { margin-bottom:4mm }
+    h1 { font-size:18pt }
+    main { grid-template-columns:repeat(5,minmax(0,1fr)); gap:3mm }
+    main a { break-inside:avoid; padding-bottom:2mm }
+    main img { height:52mm }
+    small { margin:2mm 0 1mm; font-size:8pt }
+    strong { font-size:11pt }
+    dialog[open] { display:none }
+  }
+</style>
+<header><div>STARFALL</div><h1>Enemy concepts</h1></header>
+<main>
+  <a href="01-sunfang-lion.png"><img src="01-sunfang-lion.png" alt="">
+    <small>01 <span>Advanced</span></small><strong>Sunfang Lion</strong></a>
+  <a href="02-eclipse-assassin.png"><img src="02-eclipse-assassin.png" alt="">
+    <small>02 <span>Elite</span></small><strong>Eclipse Assassin</strong></a>
+  <a href="03-marble-colossus.png"><img src="03-marble-colossus.png" alt="">
+    <small>03 <span>Mini-boss</span></small><strong>Marble Colossus</strong></a>
+  <a href="04-celestial-serpent.png"><img src="04-celestial-serpent.png" alt="">
+    <small>04 <span>Advanced</span></small><strong>Celestial Serpent</strong></a>
+  <a href="05-gilded-scarab.png"><img src="05-gilded-scarab.png" alt="">
+    <small>05 <span>Common</span></small><strong>Gilded Scarab</strong></a>
+  <a href="06-fallen-valkyrie.png"><img src="06-fallen-valkyrie.png" alt="">
+    <small>06 <span>Elite</span></small><strong>Fallen Valkyrie</strong></a>
+  <a href="07-verdant-dryad.png"><img src="07-verdant-dryad.png" alt="">
+    <small>07 <span>Elite</span></small><strong>Verdant Dryad</strong></a>
+  <a href="08-tidecaller.png"><img src="08-tidecaller.png" alt="">
+    <small>08 <span>Elite</span></small><strong>Tidecaller</strong></a>
+  <a href="09-prism-guardian.png"><img src="09-prism-guardian.png" alt="">
+    <small>09 <span>Elite</span></small><strong>Prism Guardian</strong></a>
+  <a href="10-chronos.png"><img src="10-chronos.png" alt="">
+    <small>10 <span>Boss</span></small><strong>Chronos, Keeper of the Sun</strong></a>
+</main>
+<dialog aria-labelledby="caption">
+  <a id="original" target="_blank" rel="noopener" title="Open original PNG in a new tab"><img alt=""></a>
+  <nav aria-label="Art viewer">
+    <button id="prev" aria-label="Previous image" title="Previous (←)">←</button>
+    <div id="caption" aria-live="polite"></div>
+    <button id="next" aria-label="Next image" title="Next (→)">→</button>
+    <button id="close" aria-label="Close viewer" title="Close (Esc)" autofocus>×</button>
+  </nav>
+</dialog>
+<script>
+  const cards = [...document.querySelectorAll('main a')];
+  const viewer = document.querySelector('dialog');
+  const original = document.querySelector('#original');
+  const caption = document.querySelector('#caption');
+  let current = 0;
+  function show(index) {
+    current = (index + cards.length) % cards.length;
+    const card = cards[current];
+    original.href = original.firstElementChild.src = card.href;
+    original.firstElementChild.alt = card.lastElementChild.textContent;
+    caption.replaceChildren(...[...card.querySelectorAll('small,strong')].map(el => el.cloneNode(true)));
+  }
+  if (viewer.showModal) cards.forEach((card, i) => card.onclick = event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    show(i);
+    viewer.showModal();
+  });
+  document.querySelector('#prev').onclick = () => show(current - 1);
+  document.querySelector('#next').onclick = () => show(current + 1);
+  document.querySelector('#close').onclick = () => viewer.close();
+  viewer.onclick = event => { if (event.target === viewer) viewer.close(); };
+  viewer.onkeydown = event => {
+    if (event.key === 'ArrowLeft') show(current - 1);
+    if (event.key === 'ArrowRight') show(current + 1);
+  };
+</script>
+</html>

@@ -50,6 +50,7 @@ namespace Starfall
                 Vector2 delta=t.gates[g]-t.Center(i);
                 for (int d=0;d<4;d++) if (delta==13*Sides[d]) borders[d]=true;
             }
+            var scenery=CourtScenery.Dress(transform,t.map,i,borders,brass,light);
 
             // One deep foundation under the separate ashlar courses. It also
             // supplies the dark mortar seen in the gaps between floor tiles.
@@ -125,10 +126,13 @@ namespace Starfall
                 bool corner=ax==6 && ay==6;
                 bool arcade=(ax==6 && ay<6 && borders[x<0?0:2]) || (ay==6 && ax<6 && borders[y<0?3:1]);
                 float h=arcade?1.335f:port?.76f:(rim?.99f:.60f)+.52f*Rand();
+                bool dressed=rim && scenery.Contains(new Vector2Int(x,y));
+                if (dressed) h=CourtScenery.Parapet;
                 Color stone=Color.Lerp(new Color(.36f,.226f,.132f),new Color(.54f,.39f,.27f),Rand());
                 rock.Block(p+Up(.25f),1.995f,1.995f,.52f,.032f,stone*.72f);
                 rock.Block(p+Up(h-.20f),1.975f,1.975f,h-.435f,.058f,stone);
                 rock.Block(p+Up(h),1.984f,1.984f,.216f,.048f,stone*1.25f);
+                if (dressed) continue;
                 float pick=Rand();
                 if (port)
                 {

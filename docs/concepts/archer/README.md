@@ -6,13 +6,13 @@ Choose **First Light → Archer**. Hold **F** for [Quickshot](../../gallery/sunf
 
 ## Reference and model
 
-The Archer on the right of the [Sunfall lineup](../sunfall/lineup.png) wears an olive mantle over a quilted saffron tunic. The built-in imagegen tool produced a [standing reference](front.png) using this [prompt](FRONT-PROMPT.md). Tripo Studio generated the four views below. The short tied ponytail from the side views is part of the model.
+The Archer on the right of the [Sunfall lineup](../sunfall/lineup.png) wears an olive mantle over a quilted saffron tunic. The built-in imagegen tool produced a [standing reference](front.png) using this [prompt](FRONT-PROMPT.md). Tripo Studio generated the four views below for the earlier version.
 
 | Front | Left | Back | Right |
 | --- | --- | --- | --- |
 | ![Front](views/front.jpg) | ![Left](views/left.jpg) | ![Back](views/back.jpg) | ![Right](views/right.jpg) |
 
-Tripo Studio generated a textured Nexus v2 Smart Mesh with a 22,000-face target and rigged it as a Unity biped. During cleanup, two vertices near the neck and hair received the average weights of their neighbors and one isolated vertex was removed. The [body](../../../Assets/Characters/Sunfall/SunfallArcher.fbx) faces local +Z in Unity and has 44,118 triangles and 67 bones. The [prefab](../../../Assets/Characters/Sunfall/Archer.prefab) uses a URP Lit material with 2048 × 2048 base color, normal and metallic/smoothness maps. Red carries metallic, and alpha carries inverted roughness.
+Tripo Smart Mesh P2 used the [standing reference](front.png) directly with a target of 25,000 quads. The [Archer body](../../../Assets/Characters/Sunfall/SunfallArcher.fbx) faces local +Z in Unity and has 48,675 triangles. Its revised weights keep the belt with the hips and the tunic hem with the legs. The ponytail mesh was repaired behind the head. The [prefab](../../../Assets/Characters/Sunfall/Archer.prefab) uses the original 67-bone skeleton and a URP Lit material with [8K base color](../../art.md#hero-models-and-animation).
 
 ## Motion and equipment
 

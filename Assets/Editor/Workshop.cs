@@ -79,6 +79,26 @@ public static class Workshop
         Verify();
     }
 
+    static string HeroFolder(Hero hero) =>
+        "Assets/Characters/" + (hero == Hero.Mage ? "Eclipse" : hero == Hero.Warrior ? "CinderVigil" : "Sunfall");
+
+    internal static void CheckHeroMaterial(Hero hero, Material material)
+    {
+        if (!material || material.shader.name != "Universal Render Pipeline/Lit" ||
+            material.GetTexture("_BumpMap") || material.GetTexture("_MetallicGlossMap") ||
+            material.IsKeywordEnabled("_NORMALMAP") || material.IsKeywordEnabled("_METALLICSPECGLOSSMAP") ||
+            material.GetFloat("_Metallic") != 0 || material.GetFloat("_Smoothness") != .5f)
+            throw new Exception(hero.name + " must use a base-color-only Lit body material");
+
+        var map = material.GetTexture("_BaseMap") as Texture2D;
+        var path = HeroFolder(hero) + "/BaseColor";
+        int size = BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget)
+            == BuildTargetGroup.Standalone ? 8192 : 2048;
+        if (!map || material.mainTexture != map || Path.ChangeExtension(AssetDatabase.GetAssetPath(map), null) != path ||
+            map.width != size || map.height != size || map.mipmapCount < 2 || map.mipmapLimitGroup != "HeroBodies")
+            throw new Exception($"Expected {size}px hero map in HeroBodies at {path}");
+    }
+
     [MenuItem("Starfall/Verify catalog and scene")]
     public static void Verify()
     {
@@ -95,6 +115,14 @@ public static class Workshop
                 throw new Exception("Missing or invalid Sunfall shader "+name);
         }
         Debug.Log("STARFALL SUNFALL PASS: 4 textures and 5 shaders");
+        foreach (var hero in Hero.All)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{HeroFolder(hero)}/{hero.name}.prefab");
+            var body = prefab ? prefab.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            if (!body) throw new Exception("Missing body on " + hero.name + " prefab");
+            CheckHeroMaterial(hero, body.sharedMaterial);
+        }
+        Debug.Log("STARFALL HERO TEXTURES PASS: three matching base colors");
         var c = Catalog;
         Dungeon.ValidateCatalog(c);
         foreach (var d in c.designs)
@@ -180,6 +208,8 @@ public static class Workshop
         ArcherRigChecks.Run();
         GuardianRigChecks.Run();
         RelicChecks.Run();
+        ExpansionChecks.Run();
+        EncounterChecks.Run();
     }
 
     public static void LinuxQA() => Build(BuildTarget.StandaloneLinux64,"QA/Starfall.x86_64",true);

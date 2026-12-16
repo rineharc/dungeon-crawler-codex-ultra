@@ -35,8 +35,7 @@ internal sealed class RangedRigChecks
                 skin.bones.All(b => b),
                 "playable skin bindings");
             var material = skin.sharedMaterial;
-            Check(material && material.mainTexture && material.GetTexture("_BumpMap") &&
-                material.GetTexture("_MetallicGlossMap"), "missing body textures");
+            Workshop.CheckHeroMaterial(hero, material);
 
             TripoClipChecks.Verify(hero.name, rig, idle, "idle");
             TripoClipChecks.Verify(hero.name, rig, walk, "walk");

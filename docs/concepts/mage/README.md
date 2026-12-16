@@ -8,13 +8,13 @@ Choose **First Light → Mage**. Use **WASD** to run, hold **C** to walk and pre
 
 The [Sunfall painting](../sunfall/lineup.png) establishes the face, hood and gold compass clasp. The built-in imagegen tool produced a [single A-pose](front.png) with the [front reference prompt](FRONT-PROMPT.md). The short tunic leaves the knees clear. The crescent staff and long mantle are separate so the left hand and cloth can move independently.
 
-Tripo Studio generated these four views from the standing reference. The labels follow the service's view names.
+Tripo Studio generated these four views for the earlier version. The current model uses the standing reference directly.
 
 | Front | Left | Back | Right |
 | --- | --- | --- | --- |
 | ![Front](views/front.jpg) | ![Left](views/left.jpg) | ![Back](views/back.jpg) | ![Right](views/right.jpg) |
 
-Tripo built a textured Smart Mesh using Nexus v2 with a 22,000-face target and a Unity biped rig. The [body](../../../Assets/Characters/Eclipse/EclipseMage.fbx) faces local +Z in Unity. It has 67 bones and 46,496 triangles. The [prefab](../../../Assets/Characters/Eclipse/Mage.prefab) uses a URP Lit material with 2048 × 2048 base color, normal and metallic/smoothness maps. Metallic occupies red and inverted roughness occupies alpha.
+The new body comes from a Tripo Studio web export using Smart Mesh P2, a target of 25,000 quads and an 8K texture pass. The [Mage body](../../../Assets/Characters/Eclipse/EclipseMage.fbx) faces local +Z in Unity and has 47,701 triangles. Corrections to 388 vertices keep the skirt clear of the moving hands. The [prefab](../../../Assets/Characters/Eclipse/Mage.prefab) uses the original 67-bone skeleton and the web export’s [8K base color](../../art.md#hero-models-and-animation) in URP Lit.
 
 ## Animation
 

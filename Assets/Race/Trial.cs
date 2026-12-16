@@ -17,7 +17,7 @@ namespace Starfall
     }
 
     // The simulation is independent of scene objects. The clock is supplied by the host.
-    public sealed class Trial
+    public sealed partial class Trial
     {
         public const int MaxHealth = 6;
         public const float Speed = 5.5f, DashTime = .19f;
@@ -43,9 +43,10 @@ namespace Starfall
         {
             public Vector2 pos, facing = Vector2.down;
             public bool ranged, running;
-            public int hp;
+            public int hp, model;
+            internal float delay;
             public float wind, cool, hurt;
-            public float Delay => ranged ? .86f : .48f;
+            public float Delay => delay>0 ? delay : ranged ? .86f : .48f;
         }
 
         public sealed class Shot
@@ -72,7 +73,7 @@ namespace Starfall
             return -1;
         }
 
-        public Trial(Catalog catalog, Map layout, Hero character=null)
+        public Trial(Catalog catalog, Map layout, Hero character=null, bool weekly=false)
         {
             hero = character ?? Hero.Mage;
             map = layout;
@@ -98,6 +99,7 @@ namespace Starfall
                 if (kind == "ranged" || kind == "melee")
                     foes.Add(new Foe { pos = Point(i), ranged = kind == "ranged", hp = kind == "ranged" ? 2 : 3 });
             }
+            Populate(weekly);
         }
 
         public bool Open(int gate)
@@ -163,6 +165,7 @@ namespace Starfall
         {
             if (Ended) return;
             ms = time;
+            ward=Mathf.Max(0,ward-dt);
             recharge = Mathf.Max(0, recharge - dt);
             cast = Mathf.Max(0, cast - dt);
             power = Mathf.Max(0, power - dt);
@@ -219,9 +222,14 @@ namespace Starfall
                 else Fire(facing,pierce);
                 effect?.Invoke(hero.attackCue,player);
             }
-            foreach (var e in foes) if (e.hp > 0) UpdateFoe(e, dt);
+            stasis=Mathf.Max(0,stasis-dt);
+            foreach (var e in foes) if (e.hp>0)
+            {
+                if (stasis<=0) UpdateFoe(e,dt);
+                else e.hurt=Mathf.Max(0,e.hurt-dt);
+            }
             for (int i = shots.Count - 1; i >= 0; i--)
-                if (!Advance(shots[i], dt)) shots.RemoveAt(i);
+                if ((!shots[i].hostile || stasis<=0) && !Advance(shots[i], dt)) shots.RemoveAt(i);
             if (hp <= 0) return;
 
             near = -1;
@@ -246,7 +254,8 @@ namespace Starfall
                 }
                 if (k == "switch" || (k == "upgrade" && !Upgraded)) near = i;
             }
-            if (!input.use || near < 0) return;
+            Interact(dt,input.use && near<0,burst>0);
+            if (Ended || !input.use || near < 0) return;
             if (map.markers[near].kind == "upgrade") offer = near;
             else
             {
@@ -290,7 +299,7 @@ namespace Starfall
 
         void Hit()
         {
-            if (hurt > 0 || dash > 0 || hp <= 0 || (hero==Hero.Warrior && power>0)) return;
+            if (ward>0 || hurt > 0 || dash > 0 || hp <= 0 || (hero==Hero.Warrior && power>0)) return;
             hp--;
             hurt = .9f;
             effect?.Invoke(hp == 0 ? "fall" : "hurt", player);

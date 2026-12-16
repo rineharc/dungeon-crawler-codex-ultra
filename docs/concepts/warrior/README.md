@@ -1,6 +1,6 @@
 # Cinder Vigil Warrior
 
-The [approved Sunfall painting](../sunfall/lineup.png) defines the character. The [standing front reference](front.png) isolates the center figure in a relaxed A-pose. The [original prompt](FRONT-PROMPT.md) records the built-in imagegen step. Tripo Studio MCP generated the four modeling views below from that single PNG.
+The [approved Sunfall painting](../sunfall/lineup.png) defines the character. The [standing front reference](front.png) isolates the center figure in a relaxed A-pose. The [original prompt](FRONT-PROMPT.md) records the built-in imagegen step. Tripo Studio generated the four views below for the earlier version. The current model uses the standing PNG directly.
 
 | Front | Left | Back | Right |
 | --- | --- | --- | --- |
@@ -63,6 +63,6 @@ bash tools/unity.sh check
 
 ## Model and local reference
 
-Tripo generated the body and Humanoid rig from the four views. The cleaned [FBX](../../../Assets/Characters/CinderVigil/CinderVigilWarrior.fbx) has 67 bones and 43,666 triangles after triangulation. The mesh cleanup removed one stray triangle behind the scarf and aligned forward to local +Z. The Unity import scales the character to 1.88 metres. The URP material uses 2048 × 2048 base color, normal and metallic/smoothness textures. Red stores metallic and alpha stores inverted roughness.
+Tripo Smart Mesh P2 used the [front reference](front.png) with a target of 25,000 quads. The [Warrior body](../../../Assets/Characters/CinderVigil/CinderVigilWarrior.fbx) has 50,574 triangles and uses the original 67-bone skeleton. The glove placement matches the existing grips. Blended weights under both arms let the armor follow Cleave. Unity builds the Humanoid mapping from the skeleton, scales the character to 1.88 metres and uses the [8K base color](../../art.md#hero-models-and-animation) in URP Lit.
 
 [WarriorMotion.cs](../../../Assets/Race/Art/WarriorMotion.cs) poses the skeleton locally. The walk and run each have curves for foot travel, sole clearance and boot rotation. The hips shift over the supporting foot during the walk and rise between landings during the run. The sword attaches to a socket on the right hand, with the [prop](../../../Assets/Race/Art/VigilEquipment.cs) fitted to the curled fingers. [WarriorStudy.cs](../../../Assets/Characters/CinderVigil/WarriorStudy.cs) supplies the timeline, camera and controls. Dash, Cleave and Aegis use the game durations.

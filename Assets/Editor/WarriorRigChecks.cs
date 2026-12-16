@@ -50,8 +50,7 @@ public static class WarriorRigChecks
             animator.enabled = false;
             var skin = model.GetComponentsInChildren<SkinnedMeshRenderer>()
                 .OrderByDescending(s => s.sharedMesh.vertexCount).First();
-            Check(skin.sharedMaterial && skin.sharedMaterial.mainTexture, "body material");
-            Check(skin.sharedMaterial.GetTexture("_BumpMap") && skin.sharedMaterial.GetTexture("_MetallicGlossMap"), "surface maps");
+            Workshop.CheckHeroMaterial(Hero.Warrior, skin.sharedMaterial);
             Check(skin.bones.Length == skin.sharedMesh.bindposeCount && skin.bones.All(b => b), "skin bindings");
             Transform Bone(HumanBodyBones key)
             {

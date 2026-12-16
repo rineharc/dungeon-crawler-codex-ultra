@@ -10,6 +10,18 @@ The [selected concept](concepts/sunfall/README.md) brings the Eclipse mage, Cind
 
 ### Hero models and animation
 
+The [Mage](gallery/sunfall/mage-portrait.png), [Warrior](gallery/sunfall/warrior-portrait.png) and [Archer](gallery/sunfall/archer-portrait.png) use new Tripo Smart Mesh P2 bodies. All three started with a single standing reference and a target of 25,000 quads. The Mage came from a Tripo Studio web export. The Warrior and Archer used their original front PNGs with Extreme texture quality. Each model has its own 8192 × 8192 base color texture. The previous normal and metallic maps followed different UV layouts and have been retired.
+
+Each body uses the original 67-bone skeleton and four animation clips. The new weights keep the Mage’s skirt clear of her fingers, soften the Warrior’s underarm folds and keep the Archer’s belt with her hips. The gloves fit the existing hand positions. Unity adds equipment, cloth and effects during play.
+
+| Graphics profile | Maximum base color size |
+| --- | ---: |
+| Detailed on a capable desktop | 8192 × 8192 |
+| Detailed with a 4096 limit or 1 to under 2 GiB of graphics memory | 4096 × 4096 |
+| Light, mobile or a desktop below those limits | 2048 × 2048 |
+
+[Session.cs](../Assets/Race/Session.cs) adjusts the `HeroBodies` mipmap group when graphics quality changes. Camera distance determines which level is visible. Other materials keep their usual mip levels.
+
 - The [Cinder Vigil motion study](concepts/warrior/README.md) uses the same Warrior prefab and Tripo clips as the playable character. Compare the four retargeted Tripo clips with the saved local motion using **T**. Press **G** in Tripo mode to check the original hand paths without gear. Its [scene](../Assets/Characters/CinderVigil/WarriorStudy.unity) builds separately from the game.
 - The [Eclipse Mage](concepts/mage/README.md) uses a Tripo Humanoid and four retargeted tracks. [Mage.cs](../Assets/Race/Art/Mage.cs) loads the prefab, idle, walk, run and spell from [one resource](../Assets/Resources/Sunfall/Mage.asset). [EclipseMotion.cs](../Assets/Race/Art/EclipseMotion.cs) combines the spell with the current stride for Moonbolt and Nova.
 - [Eclipse.cs](../Assets/Race/Art/Eclipse.cs) attaches the gilt crescent and moonstone to the Mage’s left hand. [EclipseCloth.cs](../Assets/Race/Art/EclipseCloth.cs) shapes the trailing mantle and its gold star chart. [Carving.cs](../Assets/Race/Art/Carving.cs) assigns three bone weights from collar to hem so the embroidery moves with the cloth.
@@ -17,6 +29,12 @@ The [selected concept](concepts/sunfall/README.md) brings the Eclipse mage, Cind
 - [Warrior.cs](../Assets/Race/Art/Warrior.cs) loads the Cinder Vigil prefab and samples the Tripo idle, [walk](gallery/sunfall/warrior-walk.png), [run](gallery/sunfall/warrior-run.png) and [slash](gallery/sunfall/cleave.png) tracks on a 67-bone Humanoid. [WarriorMotion.cs](../Assets/Race/Art/WarriorMotion.cs) keeps the legs moving through attacks and positions the [equipment](../Assets/Race/Art/VigilEquipment.cs). The in-game body has a warmer tint for the court’s backlighting. A hit flash restores each renderer’s original material.
 - The [Sunfall Archer](concepts/archer/README.md) wears a saffron tunic and an olive mantle. [Archer.cs](../Assets/Race/Art/Archer.cs) layers a Tripo gesture over idle, walk and run. [Quickshot](gallery/sunfall/quickshot.png) is short, while [Volley](gallery/sunfall/volley.png) sweeps through a wider arc. [ArcherDetails.cs](../Assets/Race/Art/ArcherDetails.cs) attaches the bow to her hand, animates its string and mounts the quiver on her back. The [travelling cloak](../Assets/Race/Art/ArcherCloth.cs) follows the shoulders.
 - [HeroEffects.cs](../Assets/Race/HeroEffects.cs) reuses the meshes for the [Nova wave](gallery/sunfall/nova.png), [Aegis crown and Cleave arc](gallery/sunfall/ward.png) and [Volley fan](gallery/sunfall/volley.png). [Hero.cs](../Assets/Race/Hero.cs) supplies the ranges, attack intervals, skill durations and colors.
+
+### Expansion models
+
+[The collection](concepts/expansion/README.md) includes [10 enemies](gallery/sunfall/expansion-enemies.png), [10 interactive props](gallery/sunfall/expansion-interactives.png) and [24 scenery pieces](gallery/sunfall/expansion-scenery.png). Tripo Studio generated each mesh separately using an original PNG from the built-in imagegen tool. The local viewer includes all nine in-place clips for the three rigged enemies. All 44 are now in Unity. [Expansion.cs](../Assets/Race/Art/Expansion.cs) loads shared materials and models. The Assassin, Colossus and Dryad use the in-place clips directly. Their contact frames are 60, 18 and 80 of the respective 30 fps actions. [BeastMotion.cs](../Assets/Race/Art/BeastMotion.cs) drives the Lion, Serpent and Scarab. [CelestialMotion.cs](../Assets/Race/Art/CelestialMotion.cs) drives the Valkyrie, Tidecaller, Prism Guardian and Chronos.
+
+The [runtime assets](../Assets/Resources/Sunfall/Expansion) use the numbered model folders from the collection. The 2K sources pack metallic in red and smoothness in alpha. Desktop texture caps are 2K for enemies and 1K for objects. Android and iOS import at 1K and 512 respectively. [Rebuild instructions](../tools/expansion/README.md) cover the offline Blender and Unity steps.
 
 ### Guardians
 
@@ -38,7 +56,7 @@ The [four relics](concepts/relics/README.md) are textured Smart Mesh models. The
 
 [Chamber.cs](../Assets/Race/Chamber.cs) uses the walkable grid to place beveled limestone blocks, brass compass lines and vegetation. Each room has a textured [masonry mesh](../Assets/Race/Ashlar.cs), a separate mesh for the inlaid lines and leaves, and reusable [prop geometry](../Assets/Race/Art/Relics.cs). The [gate](../Assets/Race/Art/SunGate.cs) has a dial on both faces. The [arcades](../Assets/Race/Art/Gallery.cs) remain after the lock opens.
 
-The [Sunfall resources](../Assets/Resources/Sunfall) include five shaders. Portal Veil draws the exit vortex and Spring lights the healing water. Ashlar combines local stone grain with a coarser weathering pattern, shading close to walls and a cutaway around the player. Weave lights the folds and gold trim. Halo draws the light around the moonstone, braziers and pickups. [Art.cs](../Assets/Race/Art/Art.cs) supplies two point-filtered 64 × 64 textures for up to 4,096 color and emission pairs.
+The [Sunfall resources](../Assets/Resources/Sunfall) include five shaders. Portal Veil draws the exit vortex and the counter-rotating violet corruption. Spring lights the healing water. Ashlar combines local stone grain with a coarser weathering pattern, shading close to walls and a cutaway around the player. Weave lights the folds and gold trim. Halo draws the light around the moonstone, braziers and pickups. [Art.cs](../Assets/Race/Art/Art.cs) supplies two point-filtered 64 × 64 textures for up to 4,096 color and emission pairs.
 
 The [texture prompts](concepts/sunfall/textures.md) document the generated title painting, travertine and distant valley. These three PNGs and the hero painting ship locally. **Detailed** uses the full architecture, overhanging vines, antialiasing and color grading. **Light** keeps the heroes and gate, uses simpler decorative meshes, skips the smallest props and post-processing, and renders at 75% resolution.
 
