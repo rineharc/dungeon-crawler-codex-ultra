@@ -14,7 +14,12 @@ namespace Starfall
         public static Vector3 At(Vector2 p,float h=0) => new Vector3(p.x,h,p.y);
         readonly Camera camera;
         readonly Transform root, hero, valley;
-        readonly Transform[] rooms, actors, warnings, locks;
+        readonly Transform[] rooms, locks;
+        readonly List<ArtRig> actors=new();
+        readonly List<Transform> warnings=new();
+        readonly CombatFeedback feedback;
+        readonly AbilityArt abilities;
+        internal float Clock => phase;
         readonly CourtRelic[] relics;
         readonly EncounterArt[] encounters;
         float foePhase;
@@ -117,19 +122,18 @@ namespace Starfall
             }
 
             hero = Art.Create(t.hero.model,root);
+            if (t.advanced) hero.GetComponent<ArtRig>().flashThreshold=.91f;
             if (t.hero==Hero.Archer) bow=hero.GetComponent<ArtRig>().bow;
             heroEffects = new HeroEffects(root,t);
             if (t.hero==Hero.Mage) Look.Glow(hero.GetComponent<ArtRig>().orb,Vector3.zero,"5AE9FF",.86f);
             Foot(hero,true);
-            actors = new Transform[t.foes.Count];
-            warnings = new Transform[actors.Length];
-            for (int i = 0; i < actors.Length; i++)
+            if (t.advanced)
             {
-                var e = t.foes[i];
-                actors[i] = Expansion.Spawn(e,root);
-                Foot(actors[i],false);
-                warnings[i] = Warning(root,e.ranged);
+                feedback=new CombatFeedback(root,t);
+                abilities=new AbilityArt(root,t);
+                t.impact+=feedback.Impact;
             }
+            AddGuardians();
 
             locks = new Transform[t.gates.Length];
             for (int i = 0; i < locks.Length; i++)
@@ -165,8 +169,28 @@ namespace Starfall
             previous = t.player;
             Update(0);
         }
+        // A brood appends at most two foes per Scarab. Existing indices
+        // stay stable for hit tracking, animation phases and death effects.
+        void AddGuardians()
+        {
+            while (actors.Count<t.foes.Count)
+            {
+                var e=t.foes[actors.Count];
+                var actor=Expansion.Spawn(e,root);
+                // CombatFeedback keeps the body textures visible during impact.
+                var rig=actor.GetComponent<ArtRig>();
+                if (t.advanced) rig.flashThreshold=1;
+                if (e.minion) actor.localScale=Vector3.one*.54f;
+                Foot(actor,false);
+                actors.Add(rig);
+                bool classic=!t.advanced || e.model==0 || e.model==5;
+                warnings.Add(classic ? Warning(root,e.ranged) : null);
+            }
+        }
+
         public void Dispose()
         {
+            if (feedback!=null) t.impact-=feedback.Impact;
             root.gameObject.SetActive(false);
             Object.Destroy(root.gameObject);
         }
@@ -174,6 +198,13 @@ namespace Starfall
         public void Burst(string kind, Vector2 pos)
         {
             if (kind=="warning") return;
+            if (feedback!=null)
+            {
+                if (kind=="hurt" || kind=="fall") { feedback.Hurt(); return; }
+                if (kind=="spark") return;
+                if (kind=="shatter" && t.reward==null) return;
+                if (kind=="reflect") { feedback.Reflect(pos); return; }
+            }
             heroEffects.Begin(kind,pos);
             if (kind==t.hero.attackCue) return;
             if (kind=="switch")
@@ -229,6 +260,7 @@ namespace Starfall
         public void Update(float dt, float preview=0)
         {
             phase+=dt;
+            feedback?.Update(dt);
             if (t.stasis<=0) foePhase+=dt;
             foreach (var item in encounters) item.Pose(phase);
             Vector2 anchor=Vector2.Lerp(t.player,t.gates[0]-Vector2.up*4,preview);
@@ -236,6 +268,7 @@ namespace Starfall
             var target=At(anchor,1.75f);
             valley.position=At(anchor*.72f,-9);
             camera.transform.position = target - camera.transform.forward*34;
+            if (feedback!=null) camera.transform.position+=feedback.Shake;
             float side = camera.orthographicSize*camera.aspect+14;
             for (int i=0; i<rooms.Length; i++)
             {
@@ -251,19 +284,48 @@ namespace Starfall
                 velocity,t.dash/Trial.DashTime);
             heroEffects.Update(phase);
             previous=t.player;
-            for (int i=0; i<actors.Length; i++)
+            AddGuardians();
+            abilities?.Update(foePhase);
+            for (int i=0; i<actors.Count; i++)
             {
                 var e=t.foes[i];
-                var tr=actors[i];
-                bool show=e.hp>0 && (e.pos-t.player).sqrMagnitude < side*side;
-                tr.gameObject.SetActive(show);
-                warnings[i].gameObject.SetActive(show && e.wind>0);
-                if (!show) continue;
-                tr.position=At(e.pos);
-                if (e.facing!=Vector2.zero) tr.rotation=Quaternion.LookRotation(At(e.facing));
-                Art.Animate(tr,foePhase+i,e.running?1:0,e.wind>0?1-e.wind/e.Delay:0,e.hurt/.16f);
-                if (e.wind<=0) continue;
+                var rig=actors[i];
+                var tr=rig.transform;
+                bool show=!e.hidden && (e.pos-t.player).sqrMagnitude < side*side;
                 var warn=warnings[i];
+                bool classic=warn && show && e.hp>0 && !e.attacking && e.wind>0;
+                if (warn) warn.gameObject.SetActive(classic);
+                if (e.hp==0)
+                {
+                    tr.position=At(e.pos);
+                    if (e.facing!=Vector2.zero) tr.rotation=Quaternion.LookRotation(At(e.facing));
+                    bool dying=feedback!=null && feedback.Pose(e,tr);
+                    tr.gameObject.SetActive(show && dying);
+                    continue;
+                }
+                // Measure ground travel across all simulation steps. Teleports,
+                // pounces and dives have their own poses and never count as steps.
+                float distance=e.walked-rig.lastWalked;
+                rig.lastWalked=e.walked;
+                tr.gameObject.SetActive(show);
+                if (!show) continue;
+                tr.position=At(e.pos,e.lift);
+                bool walking=distance>0;
+                var forward=e.model!=0 && walking && !e.attacking ? e.heading : e.facing;
+                if (forward!=Vector2.zero)
+                {
+                    var rotation=Quaternion.LookRotation(At(forward));
+                    // Face the direction of travel when circling or withdrawing.
+                    // Turn back to the locked target during the wind-up.
+                    tr.rotation=e.model==0 || !t.advanced || !e.ranged && e.model!=2
+                        ? rotation : Quaternion.RotateTowards(tr.rotation,rotation,
+                            900*Mathf.Max(0,foePhase+i-rig.lastPhase));
+                }
+                if (walking || feedback==null || !feedback.Hold(e))
+                    Art.Animate(tr,foePhase+i,walking ? 1 : 0,e.wind>0?1-e.wind/e.Delay:0,e.hurt/.16f,
+                        distance:distance,leap:e.leap);
+                feedback?.Pose(e,tr);
+                if (!classic) continue;
                 warn.SetPositionAndRotation(tr.position,tr.rotation);
                 warn.localScale=e.ranged?new Vector3(1+3*(1-e.wind/e.Delay),1,1):Vector3.one;
             }

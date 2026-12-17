@@ -16,7 +16,7 @@ The desktop game starts in borderless fullscreen at your display’s resolution.
 
 **Random run** creates a new multi-room course. **Enter seed** takes a signed 32-bit integer. The map shows both Twin seals. Light them in either order. A longer side path can supply a heal.
 
-**Enter seed → 42** to see [all ten new guardians](docs/gallery/sunfall/court-guardians.jpg), the ten usable objects and all 24 new scenery models. From the landing, go around the central wall and take the west passage to find the [Sunfang Lion and treasure chest](docs/gallery/sunfall/court-chest.png). Chronos guards the exit on this seed.
+**Enter seed → 42** to see [all ten new guardians](docs/gallery/sunfall/court-guardians.jpg), the ten usable objects and all 24 new scenery models. From the landing, go around the central wall and take the west passage to find the [Sunfang Lion and treasure chest](docs/gallery/sunfall/lion-pounce.png). Chronos guards the exit on this seed.
 
 ## Choose a hero
 
@@ -68,9 +68,11 @@ In **First Light**, wait for the countdown, walk south to the center of the star
 
 ### Encounters in generated runs
 
-Watch the red circle or aiming line and the warning bar. A Lion crouches before it pounces. A Serpent spreads its hood before firing. Chronos draws all six arms back. The new foes and scenery also appear in weekly play, where the original attack timing and health values still apply.
+In **Random run** and **Enter seed**, the [ten guardians](docs/gallery/sunfall/guardian-combat.jpg) have distinct attacks. Watch the name and filling bar above each guardian, then move clear of the marked floor. Sidestep the Lion and attack as it recovers. Save a dash to break the Dryad’s roots. Stop shooting when the Prism Guardian shows **Reflect**. See [all ten counters](docs/concepts/expansion/README.md#guardian-attacks).
 
-In **Random run** and **Enter seed**, watch for gold or violet rings. Use **E**, gamepad **X** or **Use** nearby. The blue pressure plate activates underfoot. The red dial gives you a short warning to step away. Dash through the barricade for a free dash reset. See the [full list of effects](docs/concepts/expansion/README.md#interactive-objects).
+Every fourth hit you land deals one extra damage. The three diamonds below your skill show when the next hit will be critical. Mage and Archer aim assist locks on within 10 units. Manual shots can travel farther. These runs have separate best times. Weekly practice and ranked runs keep their original combat rules.
+
+Watch for gold or violet rings around objects. Use **E**, gamepad **X** or **Use** nearby. The blue pressure plate activates underfoot. The red dial gives you a short warning to step away. Dash through the barricade for a free dash reset. See the [full list of effects](docs/concepts/expansion/README.md#interactive-objects).
 
 ## Host a weekly competition
 

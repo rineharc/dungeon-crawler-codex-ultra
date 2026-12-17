@@ -1,6 +1,16 @@
-# Starfall · 2026-12-15
+# Starfall · 2026-12-17
 
 Read [README.md](README.md) and [the verification record](docs/testing.md). The original brief is Unity-RPG-Codex-Prompt.md. The Unity project is at the repository root. All four milestones have implementations. Use silent automation for this user. Pass `-noaudio` to Unity and `-mute` to ordinary Starfall players. QA never plays audio.
+
+## Guardian combat
+
+Choose **Enter seed → 42** and head west around the central wall. The Sunfang Lion is the first of [ten guardians with distinct attacks](docs/concepts/expansion/README.md#guardian-attacks). They track the last place they saw you, commit to marked attacks and leave openings as they recover. The [combat gallery](docs/gallery/sunfall/guardian-combat.jpg) shows the floor markings, health bars and status warnings. The silent preview in `Builds/Combat/Guardian-Combat.mp4` shows the fights and how to respond.
+
+In offline generated runs, every fourth landed hero hit adds one damage. Mage and Archer aim assist engages within 10 units. Manual aim retains full range. These runs use a fresh local best key and leave prior records intact. First Light, weekly practice and ranked runs keep their existing combat rules.
+
+The [combat tests](docs/testing.md#guardian-combat-checks) cover all ten abilities at 30 and 60 Hz. The packaged Linux game is in `Builds/Linux/` and `Builds/Starfall-Linux-x86_64.tar.gz`.
+
+The [movement tests](docs/testing.md#guardian-movement-checks) reproduce the Lion sliding on slow frames. All guardians now animate from distance traveled across the whole frame. The local preview in `Builds/Combat/Guardian-Movement.mp4` compares the old and new Lion strides and shows all ten pursuits.
 
 ## Hero textures and model collection
 

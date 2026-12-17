@@ -40,6 +40,10 @@ namespace Starfall
             else if (Array.IndexOf(args,"-archerMotion")>=0) StartCoroutine(MotionCapture(Hero.Archer));
             else if (Array.IndexOf(args,"-guardianMotion")>=0) StartCoroutine(GuardianMotionCapture());
             else if (Array.IndexOf(args,"-relicMotion")>=0) StartCoroutine(RelicMotionCapture());
+            else if (Array.IndexOf(args,"-travel")>=0)
+                StartCoroutine(TravelCapture(Array.IndexOf(args,"-movie")>=0));
+            else if (Array.IndexOf(args,"-combat")>=0)
+                StartCoroutine(CombatCapture(Array.IndexOf(args,"-movie")>=0));
             else if (Array.IndexOf(args,"-court")>=0)
                 StartCoroutine(ExpansionCapture(Array.IndexOf(args,"-movie")>=0));
             else StartCoroutine(Exercise());

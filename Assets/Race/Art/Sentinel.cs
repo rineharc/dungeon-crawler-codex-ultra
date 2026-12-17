@@ -41,7 +41,7 @@ namespace Starfall
             this.clips=clips;
         }
 
-        public void Play(float time, float dt, float run, float cast, float recovery, float hurt)
+        public void Play(float time, float dt, float run, float cast, float recovery, float hurt, float distance=-1)
         {
             // The Sentinel always walks toward its target. Match the 3.7 unit/s
             // approach to the distance removed from one cycle of the Tripo walk.
@@ -53,7 +53,7 @@ namespace Starfall
             }
             if (run>0)
             {
-                stride=Repeat(stride+3.7f*run*dt/walkDistance,1);
+                stride=Repeat(stride+(distance<0 ? 3.7f*run*dt : distance)/walkDistance,1);
                 SampleClip(clips.walk,stride*clips.walk.length,blend:run);
             }
 

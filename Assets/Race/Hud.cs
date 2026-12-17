@@ -66,13 +66,18 @@ namespace Starfall
             }
             foreach (var e in trial.foes)
             {
-                if (e.hp<=0 || (e.pos-trial.player).sqrMagnitude>280) continue;
+                if (e.hp<=0 || e.hidden || (e.pos-trial.player).sqrMagnitude>280) continue;
                 // Leave room for the raised tips of the Warden's wings.
                 float markerHeight=e.model switch {
                     1=>2.23f, 2=>2.64f, 4=>2.57f, 5=>1.62f, 6=>3.44f, 9=>2.96f, 10=>4.1f,
                     _=>e.ranged ? (e.wind>0 ? 4.02f : 3.7f) : 3.28f
                 };
-                var p=Project(e.pos,markerHeight);
+                var p=Project(e.pos,(e.minion ? 1.03f : markerHeight)+e.lift);
+                if (trial.advanced)
+                {
+                    GuardianBar(e,p);
+                    continue;
+                }
                 if (e.wind>0)
                 {
                     p.y-=19;
@@ -89,6 +94,7 @@ namespace Starfall
                     Diamond(x,p.y,5,"FF9264");
                 }
             }
+            if (trial.advanced) CombatNumbers();
             if (page==Page.Intro)
             {
                 Box(new Rect(w/2-368,22,736,99),Night,.94f,8);
@@ -121,9 +127,11 @@ namespace Starfall
             float skillReady=1-trial.skillRecharge/hero.cooldown;
             Box(new Rect(30,123,204,3),"465C5C");
             if (skillReady>.01f) Box(new Rect(30,123,204*skillReady,3),hero.color);
-            if (trial.ward>0) Badge(new Vector2(95,229),"WARD   "+trial.ward.ToString("0.0"),Amber,154);
-            if (trial.stasis>0) Badge(new Vector2(95,192),"STASIS   "+trial.stasis.ToString("0.0"),Turquoise,154);
-            if (trial.Upgraded) Badge(new Vector2(80,155),trial.swift?"WINDSTEP":"PRISM","D4B4FF",124);
+            if (trial.advanced) CombatStatus();
+            float statusY=trial.advanced ? 189 : 155;
+            if (trial.ward>0) Badge(new Vector2(95,statusY+74),"WARD   "+trial.ward.ToString("0.0"),Amber,154);
+            if (trial.stasis>0) Badge(new Vector2(95,statusY+37),"STASIS   "+trial.stasis.ToString("0.0"),Turquoise,154);
+            if (trial.Upgraded) Badge(new Vector2(80,statusY),trial.swift?"WINDSTEP":"PRISM","D4B4FF",124);
             Frame(new Rect(w/2-116,13,232,57));
             Write(GameType,w/2-110,14,220,22,13,Amber);
             Write(TimeText(trial.ms),w/2-112,30,224,38,26);

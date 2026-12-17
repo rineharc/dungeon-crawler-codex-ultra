@@ -34,7 +34,24 @@ These three enemies have 67-bone rigs. The prepared files use the individual Tri
 | Prism Guardian | Six orbiting shards that pull in and open on release |
 | Chronos, Keeper of the Sun | Planted steps, turning halo and a six-arm attack |
 
-The two combat roles still use the existing melee circle and ranged lane. Offline encounters vary the wind-up by enemy. Chronos has five health and takes the last melee position on the main route. The seals remain the exit requirement.
+## Guardian attacks
+
+In **Random run** and **Enter seed**, a guardian can follow you to your last visible position for 1.4 seconds. Ranged guardians circle or back away when you close in. Watch the bar above each foe for the attack name and timing. The marks on the floor show where the attack will land. Defeating a guardian cancels its active attack. The hourglass freezes attacks in progress.
+
+| Guardian | Attack | How to respond |
+| --- | --- | --- |
+| Sunfang Lion | Pounce down a marked lane | Sidestep, then strike during its recovery. |
+| Eclipse Assassin | Ambush from behind you when space allows | Leave the purple circle. Wait for her to reappear before attacking. |
+| Marble Colossus | Expanding shockwave | Dash through the moving ring or block with Aegis. |
+| Celestial Serpent | Venom pool that lasts almost three seconds | Step out and stay clear. It can hit more than once. |
+| Gilded Scarab | One brood of up to two hatchlings | Catch the brood in Nova or Cleave. Each hatchling has one health. |
+| Fallen Valkyrie | Skyfall on the marked spot | Move out of the circle as she rises. Attack after she lands. |
+| Verdant Dryad | Roots that briefly hold you in place | Leave the circle or dash to break free. |
+| Tidecaller | Tidal wave down a broad lane | Step sideways out of the lane or dash through the moving crest. |
+| Prism Guardian | Sweeping beam and a shield that reflects projectiles | Avoid the beam. Use Nova or Cleave, or wait for **Reflect** to disappear before firing. |
+| Chronos, Keeper of the Sun | Time rift that slows you before a solar flare | Dash out of the golden clock before it erupts. |
+
+[See all ten attacks in the Unity player](../../gallery/sunfall/guardian-combat.jpg). Chronos has five health and takes the last melee position on the main route. You can still reach the exit by activating the seals and running past him.
 
 ## Interactive objects
 

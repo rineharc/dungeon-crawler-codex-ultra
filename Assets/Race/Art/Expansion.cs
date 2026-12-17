@@ -82,7 +82,7 @@ namespace Starfall
         readonly Transform[] bones;
         readonly Quaternion[] previous;
         readonly AnimationClip idle, move, attack;
-        readonly float start, contact, finish, cycles;
+        readonly float start, contact, finish, loopDistance, speed;
         internal Transform Anchor { get; }
         float stride;
 
@@ -104,10 +104,12 @@ namespace Starfall
                 throw new InvalidOperationException("Missing guardian clips or joints "+id);
             // Select a single gesture from each long action. The middle frame
             // is the hand's measured point of contact in the 30 fps source.
-            (start,contact,finish,cycles)=id switch {
-                2 => (32f,60f,76f,.59f),
-                3 => (2f,18f,36f,.79f),
-                _ => (43f,80f,117f,.56f)
+            // The in-place tracks contain two gait cycles per loop. Restore
+            // the ground distance measured at the toes at each model's scale.
+            (start,contact,finish,loopDistance,speed)=id switch {
+                2 => (32f,60f,76f,6.8f,4.45f),
+                3 => (2f,18f,36f,4.56f,2.45f),
+                _ => (43f,80f,117f,3.23f,1.8f)
             };
         }
 
@@ -124,9 +126,9 @@ namespace Starfall
                 bones[i].localRotation=Quaternion.Slerp(previous[i],bones[i].localRotation,weight);
         }
 
-        public void Play(float time,float dt,float run,float cast,float recovery,float hurt)
+        public void Play(float time,float dt,float run,float cast,float recovery,float hurt,float distance=-1)
         {
-            stride=Repeat(stride+dt*run*cycles,1);
+            stride=Repeat(stride+(distance<0 ? dt*run*speed : distance)/loopDistance,1);
             if (run<1) Pose(idle,PingPong(time,idle.length),1);
             Pose(move,stride*move.length,run);
             float frame=cast>0 ? Lerp(start,contact,cast) : Lerp(contact,finish,recovery);

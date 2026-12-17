@@ -42,8 +42,28 @@ namespace Starfall
         public sealed class Foe
         {
             public Vector2 pos, facing = Vector2.down;
-            public bool ranged, running;
-            public int hp, model;
+            public bool ranged;
+            public int hp, maxHp, model;
+            public bool minion, hidden, shield;
+            public float lift;
+            // Several physics steps can precede a single rendered frame. A tiny
+            // last step may not move at all. Count only real ground travel.
+            internal float walked, leap=-1;
+            internal Vector2 heading;
+            internal void WalkTo(Vector2 next)
+            {
+                Vector2 step=next-pos;
+                if (next!=pos)
+                {
+                    float length=step.magnitude;
+                    walked+=length;
+                    heading=step/length;
+                }
+                pos=next;
+            }
+            internal bool attacking, summoned;
+            internal float recovery, memory;
+            internal Vector2 lastSeen;
             internal float delay;
             public float wind, cool, hurt;
             public float Delay => delay>0 ? delay : ranged ? .86f : .48f;
@@ -100,6 +120,7 @@ namespace Starfall
                     foes.Add(new Foe { pos = Point(i), ranged = kind == "ranged", hp = kind == "ranged" ? 2 : 3 });
             }
             Populate(weekly);
+            foreach (var e in foes) e.maxHp=e.hp;
         }
 
         public bool Open(int gate)
@@ -161,6 +182,18 @@ namespace Starfall
             effect?.Invoke("upgrade", player);
         }
 
+        // Small steps keep fast bolts and dashes solid even on slow phones.
+        internal void StepFrame(float dt,int elapsed,Command input)
+        {
+            for (float remaining=Mathf.Min(dt,.15f); remaining>0 && !Ended && offer<0;)
+            {
+                float step=Mathf.Min(remaining,1/60f);
+                Step(step,elapsed,input);
+                remaining-=step;
+                input.dash=input.use=input.skill=false;
+            }
+        }
+
         public void Step(float dt, int time, Command input)
         {
             if (Ended) return;
@@ -171,16 +204,19 @@ namespace Starfall
             power = Mathf.Max(0, power - dt);
             skillRecharge = Mathf.Max(0, skillRecharge - dt);
             hurt = Mathf.Max(0, hurt - dt);
+            rooted=Mathf.Max(0,rooted-dt);
             var move = Vector2.ClampMagnitude(input.move, 1);
             var aim = input.aim.normalized;
             if ((input.fire || (input.skill && hero == Hero.Archer)) && aim == Vector2.zero)
             {
-                float best = 16;
+                // Advance into the encounter before locking on automatically.
+                // Explicit aim keeps the projectile's full travel distance.
+                float best=advanced && hero!=Hero.Warrior ? 10 : 16;
                 foreach (var foe in foes)
                 {
                     Vector2 d = foe.pos-player;
                     float dist = d.magnitude;
-                    if (foe.hp > 0 && dist < best && Visible(player,foe.pos))
+                    if (foe.hp > 0 && !foe.hidden && dist < best && Visible(player,foe.pos))
                     {
                         best = dist;
                         aim = d.normalized;
@@ -193,12 +229,14 @@ namespace Starfall
             if (input.dash && recharge <= 0)
             {
                 dashVector = move == Vector2.zero ? facing : move.normalized;
+                rooted=0;
                 dash = DashTime;
                 recharge = Cooldown;
                 effect?.Invoke("dash", player);
             }
             float burst = Mathf.Min(dt, dash);
-            player = Move(player, move * ((dt - burst) * Speed) + dashVector * (burst * 25));
+            float speed=rooted>0 ? 0 : slow>0 && stasis<=0 ? Speed*.55f : Speed;
+            player = Move(player, move * ((dt - burst) * speed) + dashVector * (burst * 25));
             dash -= burst;
             if (input.skill && skillRecharge<=0)
             {
@@ -228,6 +266,8 @@ namespace Starfall
                 if (stasis<=0) UpdateFoe(e,dt);
                 else e.hurt=Mathf.Max(0,e.hurt-dt);
             }
+            if (advanced && stasis<=0) UpdateHazards(dt);
+            else slow=0;
             for (int i = shots.Count - 1; i >= 0; i--)
                 if ((!shots[i].hostile || stasis<=0) && !Advance(shots[i], dt)) shots.RemoveAt(i);
             if (hp <= 0) return;
@@ -273,10 +313,22 @@ namespace Starfall
                 life=Shot.PlayerLifetime,hit=through ? new HashSet<Foe>() : null});
         }
 
-        void Damage(Foe foe,int amount)
+        void Damage(Foe foe,int amount,bool heroHit=false)
         {
+            bool critical=false;
+            if (advanced && heroHit && ++focus==4)
+            {
+                focus=0;
+                critical=true;
+                amount++;
+            }
             foe.hp=Mathf.Max(0,foe.hp-amount);
             foe.hurt=.16f;
+            if (advanced)
+            {
+                if (foe.hp==0) CancelAttack(foe);
+                impact?.Invoke(foe,amount,critical);
+            }
             effect?.Invoke(foe.hp==0 ? "shatter" : "spark",foe.pos);
         }
 
@@ -292,24 +344,30 @@ namespace Starfall
                     && Visible(player,p);
             }
             foreach (var e in foes)
-                if (e.hp>0 && Reached(e.pos)) Damage(e,2);
+                if (e.hp>0 && !e.hidden && Reached(e.pos)) Damage(e,2,true);
             for (int i=shots.Count-1;i>=0;i--)
                 if (shots[i].hostile && Reached(shots[i].pos)) shots.RemoveAt(i);
         }
 
-        void Hit()
+        bool Protected => ward>0 || dash>0 || (hero==Hero.Warrior && power>0);
+        bool Hit()
         {
-            if (ward>0 || hurt > 0 || dash > 0 || hp <= 0 || (hero==Hero.Warrior && power>0)) return;
+            if (Protected || hurt>0 || hp<=0) return false;
             hp--;
             hurt = .9f;
             effect?.Invoke(hp == 0 ? "fall" : "hurt", player);
+            return true;
         }
 
         void UpdateFoe(Foe e, float dt)
         {
-            e.running = false;
             e.hurt = Mathf.Max(0, e.hurt - dt);
             e.cool -= dt;
+            if (advanced && e.model!=0 && !e.minion && (!e.summoned || e.attacking))
+            {
+                GuardianAI(e,dt);
+                return;
+            }
             Vector2 delta = player - e.pos;
             float dist = delta.magnitude;
             if (e.wind > 0)
@@ -333,8 +391,7 @@ namespace Starfall
                 }
                 else if (dist > (e.ranged ? 7 : 1.3f))
                 {
-                    e.running = true;
-                    e.pos = Move(e.pos, e.facing * ((e.ranged ? 1.8f : 3.7f) * dt));
+                    e.WalkTo(Move(e.pos,e.facing*((e.ranged ? 1.8f : 3.7f)*dt)));
                 }
             }
         }
@@ -353,8 +410,18 @@ namespace Starfall
                 }
                 else foreach (var e in foes)
                 {
-                    if (e.hp <= 0 || (s.pos-e.pos).sqrMagnitude > .75f || (s.hit != null && !s.hit.Add(e))) continue;
-                    Damage(e,1);
+                    if (e.hp<=0 || e.hidden || (s.pos-e.pos).sqrMagnitude>(e.minion ? .35f : .75f) ||
+                        (s.hit!=null && !s.hit.Add(e))) continue;
+                    if (e.shield)
+                    {
+                        s.hostile=true;
+                        s.velocity=-s.velocity.normalized*9;
+                        s.life=1.65f;
+                        s.hit=null;
+                        effect?.Invoke("reflect",e.pos);
+                        return true;
+                    }
+                    Damage(e,1,true);
                     if (s.hit == null) return false;
                 }
             }
