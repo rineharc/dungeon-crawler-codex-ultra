@@ -1,6 +1,6 @@
 # Starfall · Image generation prompts
 
-These six concepts were made with the built-in imagegen tool. Each character lineup was generated from text alone. Each overhead study used two images in order, the [original Sun Gate screenshot](../../gallery/sun-gate.png) for camera and layout, followed by the matching lineup for character and environment design.
+These six concepts were made with the built-in imagegen tool. Each character lineup was generated from text alone. Each overhead study used two images in order, the [original Sun Gate screenshot](https://github.com/rineharc/dungeon-crawler-codex-ultra/blob/codex/unity-archive/docs/gallery/sun-gate.png) for camera and layout, followed by the matching lineup for character and environment design.
 
 [View the comparison](README.md)
 

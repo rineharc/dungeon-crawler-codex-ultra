@@ -161,12 +161,12 @@ func TestPostgresWeekly(t *testing.T) {
 	f.send("GET", "/v1/weekly", "", "", 404, nil)
 
 	// The default fixture deliberately preserves trailing whitespace. Set
-	// STARFALL_GENERATOR to run the actual self-contained C# executable.
+	// STARFALL_GENERATOR to run the actual weekly generator.
 	sample, err := os.ReadFile("../shared/seed-42.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	job := weekly.Job{Binary: os.Getenv("STARFALL_GENERATOR"), Catalog: "../Assets/Resources/Catalog.json", Schema: "../shared/map.schema.json", Timeout: 15 * time.Second}
+	job := weekly.Job{Binary: os.Getenv("STARFALL_GENERATOR"), Catalog: "../shared/catalog.json", Schema: "../shared/map.schema.json", Timeout: 15 * time.Second}
 	if job.Binary == "" {
 		job.Binary = filepath.Join(t.TempDir(), "fixture")
 		script := `#!/bin/sh

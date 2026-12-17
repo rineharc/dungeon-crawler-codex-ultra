@@ -6,7 +6,7 @@ import { heroFx } from '../game/heroFx.js';
 import { generate, tutorial } from '../game/dungeon.js';
 import { Trial } from '../game/trial.js';
 
-const catalog=JSON.parse(readFileSync(new URL('../../Assets/Resources/Catalog.json',import.meta.url)));
+const catalog=JSON.parse(readFileSync(new URL('../../shared/catalog.json',import.meta.url)));
 const map=generate(catalog,42);
 
 function setup(model, course=map, weekly=false) {
@@ -78,7 +78,7 @@ test('Volley fans seven arrows out of the bow, then tracks the simulated project
   }
 });
 
-test('Nova and dash use the duel effects, stasis freezes hostile shots and suppresses slow', () => {
+test('Nova and dash emit splinters, stasis freezes hostile shots and suppresses slow', () => {
   const {t,update,get}=setup('mage');
   t.stepFrame(.01,10,{fire:true,skill:true,dash:true});
   update(.01);

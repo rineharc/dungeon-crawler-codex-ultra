@@ -1,20 +1,20 @@
-# Sunfall · Unity textures
+# Sunfall · Court textures
 
-The title portrait, paving and distant ravine are original, opaque RGB images made with the built-in imagegen tool. Unity imports the PNGs directly from [Resources/Sunfall](../../../Assets/Resources/Sunfall). They ship with the game for offline use. The animated mage, gates and playable rooms use 3D meshes.
+The title portrait, paving and distant ravine are original, opaque RGB images made with the built-in imagegen tool. The browser build packs WebP copies of the source PNGs from [three/assets/Sunfall](../../../three/assets/Sunfall). They ship with the game for offline use. The animated mage, gates and playable rooms use 3D meshes.
 
-## [Meridian](../../../Assets/Resources/Sunfall/Meridian.png)
+## [Meridian](../../../three/assets/Sunfall/Meridian.png)
 
 Reference [lineup.png](lineup.png)
 
 > Use case: compositing. Produce the finished, cinematic, extremely wide 16:9 fantasy game title BACKGROUND PAINTING from the supplied reference. NO text or interface. The only figure in this scene is the exact woman mage from the far left of the reference. Remove the warrior and archer, no other people anywhere. She is now standing on the RIGHT side of a panoramic, richly painted frame (her face at 72% of the image width, her crescent staff at 57%). Three-quarter portrait from upper thighs up, elegant heroic adult proportions, striking dark haired face turned a little to screen LEFT in quiet resolve, head and the entire crescent are inside the frame with generous 10% margin above. Keep that same beautiful adult woman's face and clothing exactly: windswept black hair, deep night teal draped hood, flowing mantle with constellation details embroidered in gold, ivory undersleeves, brass 4 point star clasp and hanging astrolabe, belt. In her right hand on the viewer's left of her face she holds the same tall staff with a polished golden crescent and a small luminous cyan sphere inside it. Reproduce the same warm late afternoon illumination, natural face, realistic proportions, subtly brushy painterly technique, richly textured cloth and amber rim light from right. Behind her, a great brass astronomical dial framed by majestic pale limestone arches, ochre ivy, distant haze, blue mountains and blue sky with golden clouds in a ruined mediterranean observatory. Carefully composed depth, distinct from the silhouette, coherent space. Leftmost 45% of frame is naturally dark negative space inside the shade of a massive column of the ruined arcade, subtle dark petrol shadow and stone texture only, very quiet and free of figures, lamps and props so the menu can later be overlaid. The brilliant sun catches her hood, floating pollen, strands of dark hair. Edge-to-edge original art for a mature game. No words, lettering, UI, watermark, embellishments or borders.
 
-## [Travertine](../../../Assets/Resources/Sunfall/Travertine.png)
+## [Travertine](../../../three/assets/Sunfall/Travertine.png)
 
 Generated from text alone.
 
 > Generate a square 1:1 seamless repeatable material texture for a 3D game. An orthographic close top view of one solid unbroken continuous weathered surface of antique fine pale, warm honey-colored limestone in a Mediterranean ruin, edge to edge. Diffuse albedo only. High fidelity tactile natural fine-grain speckle, delicate scattered pores, tiny creamy fossil inclusions, mottling of pale buff and soft amber, worn areas, hairline veins and scattered chips, broken up by a few tiny darker fissures. Natural subtle painterly texture for a mature fantasy game. Mid-light champagne sand color. Capture roughly 4 meters square of one surface. No directional lighting, no cast shadows, no grout, no pattern of slabs, no tile borders, no lines crossing the whole image, no dirt piles, no objects or plants. Every edge should seamlessly wrap to its opposite. Entire image filled uniformly with fine masonry texture and broad, softly mottled natural variations.
 
-## [Ravine](../../../Assets/Resources/Sunfall/Ravine.png)
+## [Ravine](../../../three/assets/Sunfall/Ravine.png)
 
 Reference [sun-gate.png](sun-gate.png)
 

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {courtMaterial,pbr} from '../src/scene.js';
+import {courtMaterial,pbr} from './scene.js';
 import {library,relicKey} from './content.js';
 import {actor} from './actor.js';
 import {createAbilities} from './abilities.js';
@@ -174,9 +174,7 @@ function course(lib,t,catalog,light){
     const key=p.key||p.material;
     let material=cache.get(key);
     if(!material || tag){
-      const enemy=tag==='warden'||tag?.startsWith('foe');
-      material=p.key?pbr(p,lib.tex,enemy?'lion':tag):courtMaterial(p,lib.tex,focus);
-      if(p.key && tag && !enemy && tag!=='mage')material.color.setRGB(1.68,1.54,1.36);
+      material=p.key?pbr(p,lib.tex,tag):courtMaterial(p,lib.tex,focus);
       if(!tag)cache.set(key,material);
     }
     const g=lib.geo.get(p.mesh);

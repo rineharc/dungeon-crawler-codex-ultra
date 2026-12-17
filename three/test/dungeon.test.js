@@ -6,9 +6,9 @@ import {
 } from '../game/dungeon.js';
 
 const file = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
-const catalog = JSON.parse(file('Assets/Resources/Catalog.json'));
+const catalog = JSON.parse(file('shared/catalog.json'));
 
-test('First Light and seed 42 match the shared .NET fixtures byte for byte', () => {
+test('First Light and seed 42 match the shared fixtures byte for byte', () => {
   for (const [name, map] of [['tutorial', tutorial(catalog)], ['seed-42', generate(catalog, 42)]]) {
     const fixture = file('shared/' + name + '.json');
     assert.equal(canonical(map), fixture);

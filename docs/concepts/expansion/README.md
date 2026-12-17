@@ -2,17 +2,17 @@
 
 The collection includes 44 distinct Smart Mesh P2 models from Tripo Studio. Each used a single full-resolution PNG. Built-in imagegen created the artwork. No Tripo image generation, multiview generation or image upscaling was used. The PNGs range from 1,254 to 1,942 pixels on their longest edge.
 
-The 10 enemies used a 25,000-quad target. The 34 objects used a 20,000-quad target. Each model has a 2K PBR texture set with base color, metallic, roughness and normal data. Treat target counts as generation settings. See the local inventory for the actual triangle counts.
+The 10 enemies used a 25,000-quad target. The 34 objects used a 20,000-quad target. Each model has a 2K PBR texture set with base color, metallic, roughness and normal data. These counts describe the generation targets. The [library manifest](../../../three/library/library.json) records the index count of each finished mesh. Divide this count by three for triangles.
 
 ## In the game
 
-Choose **Enter seed**, enter **42** and go around the central wall and take the west passage from the quay. The first fight is beside the chest. This seed contains the full collection. First Light keeps its original two enemies and the introductory blessing and seal. The generated weekly modes use the new models with the established weekly health and timing rules.
+Choose **Enter seed → 42**. Go around the central wall and take the west passage from the quay. The first fight is beside the chest. This seed contains the full collection. First Light keeps its original two enemies and the introductory blessing and seal. The generated weekly modes use the new models with the established weekly health and timing rules.
 
-![Ten guardians in the Unity player, plus the first chamber on seed 42](../../gallery/sunfall/court-guardians.jpg)
+![The Sunfang Lion’s pounce on seed 42](../../gallery/sunfall/three-game.jpg)
 
 ## Enemies
 
-![The ten Tripo enemies](../../gallery/sunfall/expansion-enemies.png)
+[Archived model sheet](https://github.com/rineharc/dungeon-crawler-codex-ultra/blob/codex/unity-archive/docs/gallery/sunfall/expansion-enemies.png)
 
 [Original enemy artwork and prompts](../enemies/PROMPTS.md) · [Reference gallery](../enemies/index.html)
 
@@ -22,7 +22,7 @@ Choose **Enter seed**, enter **42** and go around the central wall and take the 
 | Marble Colossus | Idle, walk, box_01 |
 | Verdant Dryad | Idle, walk, cast_a_spell |
 
-These three enemies have 67-bone rigs. The prepared files use the individual Tripo tracks baked in place at 30 fps to correct a scale problem in the combined FBXs. The animation checks compared sampled joint positions and mesh bounds across formats. Some poses can still show the Assassin’s sash crossing her leg or hand and the Dryad’s roots overlapping. The seven other source models have custom skeletons in Unity. Their motion is generated in C# on the Warden’s animation clock.
+These three enemies have 67-bone rigs. The prepared files use the individual Tripo tracks baked in place at 30 fps to correct a scale problem in the combined FBXs. The animation checks compared sampled joint positions and mesh bounds across formats. Some poses can still show the Assassin’s sash crossing her leg or hand and the Dryad’s roots overlapping. The other seven models have custom skeletons. The [browser actor](../../../three/game/actor.js) plays samples of their hand-authored procedural motion and advances the stride by distance traveled.
 
 | Guardian | Motion |
 | --- | --- |
@@ -51,11 +51,11 @@ In **Random run** and **Enter seed**, a guardian can follow you to your last vis
 | Prism Guardian | Sweeping beam and a shield that reflects projectiles | Avoid the beam. Use Nova or Cleave, or wait for **Reflect** to disappear before firing. |
 | Chronos, Keeper of the Sun | Time rift that slows you before a solar flare | Dash out of the golden clock before it erupts. |
 
-[See all ten attacks in the Unity player](../../gallery/sunfall/guardian-combat.jpg). Chronos has five health and takes the last melee position on the main route. You can still reach the exit by activating the seals and running past him.
+Chronos has five health and takes the last melee position on the main route. You can still reach the exit by activating the seals and running past him.
 
 ## Interactive objects
 
-![Ten interactive prop models](../../gallery/sunfall/expansion-interactives.png)
+[Archived model sheet](https://github.com/rineharc/dungeon-crawler-codex-ultra/blob/codex/unity-archive/docs/gallery/sunfall/expansion-interactives.png)
 
 [Original references and prompts](INTERACTIVE.md)
 
@@ -78,22 +78,16 @@ At full health, the chest and statue stay available for the return trip.
 
 ## Scenery
 
-![Twenty-four scenery models](../../gallery/sunfall/expansion-scenery.png)
+[Archived model sheet](https://github.com/rineharc/dungeon-crawler-codex-ultra/blob/codex/unity-archive/docs/gallery/sunfall/expansion-scenery.png)
 
 [Columns, braziers and statues](ARCHITECTURE.md) · [Arches, urns, planters, trees, crystals and caps](SCENERY.md)
 
 All 24 variations were generated separately. Local cleanup removed overlapping or degenerate faces on the tall column, the ruined chariot and the aquamarine spire.
 
-[CourtScenery.cs](../../../Assets/Race/Art/CourtScenery.cs) pairs pieces on the side parapets according to the room design. Trees and monumental arches stand on outer north ledges with no room behind them. Cameras can still see the floor, port braziers and seal gates. Light mode disables shadows on the new scenery.
+The [room meshes](../../../three/library/) include pairs of pieces on the side parapets and larger features such as trees and monumental arches on outer ledges. The [stage](../../../three/game/stage.js) rotates each room to match the course and closes unused doorways. Light mode disables shadows on the textured scenery.
 
-## Local files
+## Model files
 
-Open `Builds/Expansion/index.html` in a WebGL 2 browser. Select a model, drag to rotate and scroll to zoom. Choose **Reference** to compare the original PNG. Use the arrow keys to browse or Escape to return to the grid.
+The [source folders](../../../three/assets/Expansion/) contain the prepared FBXs and material maps. Folder numbers 01–10 cover guardians, 11–20 cover interactive objects, and 21–44 cover scenery. Browser builds read the packed geometry and poses from [the asset library](../../../three/library/) and use these source textures for both graphics profiles.
 
-- `Builds/Starfall-44-Models.zip` contains the prepared FBX, GLB and Blender files, inventory and per-model reports.
-- `Builds/Concepts/Starfall-Expansion-References.zip` contains the prompts, individual PNGs and checksums.
-- `Builds/Expansion/Tripo/` preserves original downloads and Studio task IDs.
-- `Builds/Expansion/Models/` contains the corrected files at a normalized working scale.
-- `Builds/Expansion/Court-Guardians.mp4` shows all ten enemies in the QA player, in pairs at the Sun Gate.
-
-The build folders are local and excluded from Git. Unity loads the checked-in [runtime models and textures](../../../Assets/Resources/Sunfall/Expansion). The standalone viewer displays the source models. The seven code-driven animations run in the game.
+The original generation records, downloads, standalone model viewer and Blender files were local build artifacts. The [archived inventory notes](https://github.com/rineharc/dungeon-crawler-codex-ultra/blob/codex/unity-archive/docs/concepts/expansion/README.md#local-files) list their original locations.

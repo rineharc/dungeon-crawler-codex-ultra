@@ -6,7 +6,7 @@ import { createAbilities } from '../game/abilities.js';
 import { Trial, heroes } from '../game/trial.js';
 
 const read=path=>JSON.parse(readFileSync(new URL('../../'+path,import.meta.url)));
-const catalog=read('Assets/Resources/Catalog.json'), map=read('shared/seed-42.json');
+const catalog=read('shared/catalog.json'), map=read('shared/seed-42.json');
 const tutorial=read('shared/tutorial.json');
 const up={x:0,y:1}, left={x:-1,y:0}, right={x:1,y:0};
 

@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {rig} from '../src/scene.js';
-import {compass} from '../src/effects.js';
+import {rig} from './scene.js';
+import {compass} from './effects.js';
 import {clamp} from './course.js';
 
 const {sin,atan2,PI,max}=Math;
@@ -88,7 +88,7 @@ export function actor(stage,t,enemy){
       const fall=clamp((death-.05)/.57);
       root.position.y+=.19*sin(PI*clamp(fall*1.65))-.52*fall*fall;
       root.rotateX(-fall*.92);
-      mark({x:p.x,z:-p.y,dir:{x:heading.x,z:-heading.y},lift:enemy.lift,death,hp:enemy.hp});
+      mark(p,heading,enemy.hp,enemy.lift,death);
     }
     apply();
     if(flare?.visible){

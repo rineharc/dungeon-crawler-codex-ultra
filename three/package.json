@@ -5,9 +5,8 @@
   "scripts": {
     "build": "node game/build.mjs",
     "build:client": "node game/build.mjs --client-only",
-    "build:comparison": "node build.mjs",
     "start": "node game/serve.mjs",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js ../generator/*.test.mjs"
   },
   "dependencies": { "three": "0.180.0" },
   "devDependencies": { "esbuild": "0.25.12" }

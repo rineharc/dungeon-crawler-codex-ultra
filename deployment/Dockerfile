@@ -18,17 +18,12 @@ ENTRYPOINT ["/api"]
 FROM go-source AS build-worker
 RUN go build -trimpath -o /out/weekly ./cmd/weekly
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build-generator
-WORKDIR /src
-COPY generator/Directory.Build.props generator/Generator.csproj generator/Starfall.Core.csproj generator/Program.cs generator/
-COPY Assets/Race/Core/*.cs Assets/Race/Core/
-RUN case "$(uname -m)" in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; *) exit 2 ;; esac && \
-    dotnet publish generator/Generator.csproj -c Release -r linux-$arch --self-contained -o /out
-
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0 AS weekly
+FROM node:24-alpine AS weekly
 WORKDIR /app
 COPY --from=build-worker /out/weekly ./
-COPY --from=build-generator /out/ ./generator/
-COPY Assets/Resources/Catalog.json shared/map.schema.json ./
-USER app
+COPY generator/generate.mjs generator/
+COPY three/package.json three/
+COPY three/game/dungeon.js three/game/
+COPY shared/catalog.json shared/map.schema.json shared/
+USER node
 ENTRYPOINT ["/app/weekly"]

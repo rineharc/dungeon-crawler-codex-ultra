@@ -2,7 +2,7 @@
 
 Each pair shows the **mage**, **warrior** and **archer** from left to right. The three stand together for comparison. The player would choose one per run.
 
-These paintings explore costume, light and architecture. The overhead views bring the camera closer and lower than the [current Unity view](../../gallery/sun-gate.png). They leave out the interface so the silhouettes are easier to compare. Open any image at full size to inspect the details.
+These paintings explore costume, light and architecture. The overhead views bring the camera closer and lower than the [original game camera](https://github.com/rineharc/dungeon-crawler-codex-ultra/blob/codex/unity-archive/docs/gallery/sun-gate.png). They leave out the interface so the silhouettes are easier to compare. Open any image at full size to inspect the details.
 
 | Direction | Character lineup | Sun Gate from above |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Sunfall Sentinel · Front reference
 
-The built-in imagegen tool created this [reference for review](front.png). The inputs were the guardians’ [front view](../../gallery/sunfall/guardians.png), [reverse view](../../gallery/sunfall/guardians-reverse.png) and the [Warrior studio reference](../warrior/front.png), in that order.
+The built-in imagegen tool created this [reference for review](front.png). The inputs were the guardians’ archived [front view](https://github.com/rineharc/dungeon-crawler-codex-ultra/blob/codex/unity-archive/docs/gallery/sunfall/guardians.png), [reverse view](https://github.com/rineharc/dungeon-crawler-codex-ultra/blob/codex/unity-archive/docs/gallery/sunfall/guardians-reverse.png) and the [Warrior studio reference](../warrior/front.png), in that order.
 
 ## Prompt
 

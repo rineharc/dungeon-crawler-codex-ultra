@@ -5,12 +5,12 @@ import { gunzipSync } from 'node:zlib';
 import { Mesh, MeshStandardMaterial, Scene, SkinnedMesh, Vector3 } from 'three';
 import { actor, foeKey } from '../game/actor.js';
 import { Foe } from '../game/guardians.js';
-import { geometry, rig } from '../src/scene.js';
+import { geometry, rig } from '../game/scene.js';
 
 const path=file=>new URL('../../'+file,import.meta.url);
 const json=file=>JSON.parse(readFileSync(path(file)));
 const {entries,meshes,maps}=json('three/library/library.json');
-const {designs}=json('Assets/Resources/Catalog.json');
+const {designs}=json('shared/catalog.json');
 const heroes=['mage','warrior','archer'];
 const actors=[...heroes,'warden',...Array.from({length:11},(_,i)=>'foe'+i)];
 const textures=new Map(maps.map(m=>[m.name,m]));

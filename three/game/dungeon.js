@@ -1,4 +1,4 @@
-// Wire-compatible with Assets/Race/Core. Room-local coordinates use +Y north.
+// Room-local coordinates use +Y north.
 export const RADIUS = 6, SIZE = 2 * RADIUS + 1;
 const directions = 'NESW';
 const types = new Set(['start', 'exit', 'melee', 'ranged', 'switch', 'upgrade', 'heal']);
@@ -353,8 +353,8 @@ export function validate(catalog, map) {
   validateMap(catalog, map);
 }
 
-// Keep property order byte-for-byte compatible with Core/Canonical.cs and
-// the Go service, independent of key order in the downloaded JSON.
+// Keep property order byte-for-byte compatible with the weekly fixtures,
+// independent of key order in the downloaded JSON.
 export function canonical(map) {
   const { schema, generator, content, rules, seed, rooms, joins, markers, gates } = map;
   return JSON.stringify({

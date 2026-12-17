@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { generate, tutorial } from '../game/dungeon.js';
 import { cell, heroes, route, Trial } from '../game/trial.js';
 
-const catalog=JSON.parse(readFileSync(new URL('../../Assets/Resources/Catalog.json',import.meta.url)));
+const catalog=JSON.parse(readFileSync(new URL('../../shared/catalog.json',import.meta.url)));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const marker=(t,kind)=>t.map.markers.findIndex(m=>m.kind===kind);
 const point=(t,kind)=>t.point(marker(t,kind));
@@ -86,7 +86,7 @@ test('solid seals stop dashes straight on, diagonally and at the edges',()=>{
   }
 });
 
-// Mirrors Unity's RaceChecks with real input, enemies and cooldowns. No
+// Use real input, enemies and cooldowns. No
 // teleportation, health refills or overrides of simulation state are needed.
 function race(t,reverse,hz) {
   let tick=0;

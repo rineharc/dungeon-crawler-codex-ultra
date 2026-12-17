@@ -10,7 +10,7 @@ const here=dirname(fileURLToPath(import.meta.url));
 process.chdir(join(here,'../..'));
 const out='Builds/Starfall', assets=join(out,'content'), library='three/library';
 const cache=resolve('three/.cache/game');
-const src=file=>'Assets/Resources/'+file;
+const src=file=>'three/assets/'+file;
 const read=path=>readFileSync(path,'utf8');
 const manifest=JSON.parse(read(join(library,'library.json')));
 for(const folder of [assets,cache])mkdirSync(folder,{recursive:true});
@@ -40,7 +40,7 @@ async function material(m,small){
     await convert(name,m.base,[...resize,'-quality','94']);
   const maps={color};
   if(m.normal)maps.normal=await convert(name+'-n',m.normal,[...resize,'-quality','94']);
-  // Transform the Unity R=metal and A=smoothness channels into Three G=roughness and B=metal.
+  // Convert red metalness and alpha smoothness to green roughness and blue metalness.
   if(m.metal)maps.metal=await convert(name+'-m',m.metal,[...resize,'-channel','RGBA','-separate','+channel',
     '-swap','0,2','-delete','0,1','(','-clone','1','-negate',')','-delete','1','-swap','0,1',
     '(','-clone','0','-fill','black','-colorize','100',')','-insert','0','-combine','-quality','88']);

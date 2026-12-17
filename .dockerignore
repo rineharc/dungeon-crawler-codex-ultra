@@ -1,13 +1,12 @@
-# Keep Unity caches, local environment files and unrelated assets outside builds.
+# Only the service, room generator and data needed for weekly publication.
 **
 !server/**/*.go
 !server/go.mod
 !server/go.sum
 !server/migrations/*.sql
-!generator/Directory.Build.props
-!generator/*.csproj
-!generator/Program.cs
-!Assets/Race/Core/*.cs
-!Assets/Resources/Catalog.json
+!generator/generate.mjs
+!three/game/dungeon.js
+!three/package.json
+!shared/catalog.json
 !shared/map.schema.json
 !deployment/Dockerfile

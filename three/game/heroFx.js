@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { createEffects, particles, spark, frost, star, glow } from '../src/effects.js'
+import { spellEffects, particles, spark, frost, star, glow } from './effects.js'
 import { clamp, offset, diff, unit, route } from './course.js'
 
 const { PI, sin, cos } = Math, tau = 2*PI
@@ -64,10 +64,9 @@ function crown(color) {
 }
 
 export function heroFx(scene,t,hero) {
-  const base=createEffects(scene), fx=particles(scene), pending=[]
+  const spells=spellEffects(scene,t,hero.marker), fx=particles(scene)
   const mage=t.hero.model==='mage', archer=t.hero.model==='archer', warrior=t.hero.model==='warrior'
   const tint=mage ? ice : archer ? leaf : fire
-  const dummy={hp:0,death:1,x:0,z:0,leap:-1,walked:0,dir:{x:0,z:-1}}
   const batches=[], transform=new T.Object3D()
 
   function batch(name,geometry,count=1) {
@@ -120,11 +119,10 @@ export function heroFx(scene,t,hero) {
   const trail=batch('Projectile trails',shape(line=>line(0,-1,0,.04,1,white,0,0,0,.74)),80)
   const pulse=batch('Gate pulse',new T.OctahedronGeometry(1),12)
 
-  let swing=cleave, path=[], pathAge=0, clock=0, walked=0, last=t.player
+  let swing=cleave, path=[], pathAge=0, clock=0
   let origin=t.player, angle=yaw(t.facing)
   function event(cue,p) {
-    if (cue==='dash'||cue==='nova'||cue==='hurt'||cue==='fall')
-      pending.push({type:cue==='fall'?'hurt':cue,x:p.x,z:-p.y})
+    spells.event(cue,p)
     if (cue==='cleave'||cue==='volley') {
       origin=p
       angle=yaw(t.facing)
@@ -193,7 +191,6 @@ export function heroFx(scene,t,hero) {
   }
 
   function projectiles() {
-    const shots=[]
     let halos=0
     for(const s of t.shots) {
       const v=s.velocity, heading=yaw(v)
@@ -214,24 +211,18 @@ export function heroFx(scene,t,hero) {
             z+=(origin.z-z)*offset
           }
           arrow(x,y,z,heading,smooth(age/.075))
-        } else {
-          shots.push({x,z,dir:{x:v.x,z:-v.y}})
         }
       }
       if (length>0) trail(x,y,z,heading,s.hostile ? .13 : .078,1,length,s.hostile ? fire : tint)
     }
-    return shots
   }
 
   function update(time,dt) {
     const p=t.player, x=p.x, z=-p.y
     if (!t.stasis) clock+=dt
-    walked+=Math.hypot(x-last.x,p.y-last.y)
-    last=p
     for (const m of batches) m.count=0
-    base.update({time,hero:{x,z,walked,hp:t.hp,cast:t.cast,nova:mage?t.power:0,dash:t.dash,
-      dir:{x:t.facing.x,z:-t.facing.y}},lion:dummy,shots:projectiles()},pending,dt,mage?{orb:hero.marker}:null)
-    pending.length=0
+    projectiles()
+    spells.update(time,dt)
 
     if(warrior) {
       const k=1-t.cast/t.hero.interval

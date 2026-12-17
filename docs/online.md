@@ -2,13 +2,14 @@
 
 ## Start a local competition
 
-The game works offline. For a local leaderboard, use Docker with Compose v2, Bash, OpenSSL and curl. Run this command from the repository root.
+The game works offline. For a local leaderboard, [build the Three.js client](../three/README.md) first. The backend needs Docker with Compose v2, Bash, OpenSSL and curl. Run these commands from the repository root.
 
 ```sh
 bash deployment/local.sh
+npm start --prefix three
 ```
 
-The script creates a private `.env` with a fresh PostgreSQL password if missing, builds both images, waits for PostgreSQL and the API, prepares **this** week, then downloads the map as a smoke check. The default URL is `http://127.0.0.1:8080`. Leave the terminal free once the check completes. The weekly process has exited, and the API serves the saved bytes.
+Open [Starfall](http://127.0.0.1:4173/) and select **Weekly trial**. The deployment script creates a private `.env` with a fresh PostgreSQL password if missing, builds both images, waits for PostgreSQL and the API, prepares **this** week, then downloads the map as a smoke check. The weekly process exits and the API serves the saved bytes. The game server proxies `/v1/` requests to `http://127.0.0.1:8080` by default. If you changed the API port, set `STARFALL_API` to the new address before starting the game server.
 
 To configure manually, copy [the environment template](../.env.example) to `.env`, set a random `POSTGRES_PASSWORD` and optionally set `API_PORT`. Keep that password with the database volume. Changing the file alone won't rotate a password in an existing database.
 
@@ -23,7 +24,7 @@ docker compose down                     # preserves the races volume
 
 Use [the cron sample](../deployment/weekly.cron) on the host where Compose runs. Change its project directory and use UTC. It retries Sunday at 18:00 and 22:00. Monitor errors and rerun the job on failure. If Monday has already arrived, use `-current`.
 
-The API listens only on loopback by default. For another device, provide an HTTPS reverse proxy with a certificate trusted by the device and use its base URL in the game. Forward the Authorization and X-Map-Hash, X-Week and X-Ends-At headers. Preserve response bytes. The client accepts plain HTTP only on loopback. The Compose setup is for local use. For public service, limit guest creation and request volume at the proxy, keep PostgreSQL private, back up its volume, separate database roles and protect secrets.
+The API and game development server listen only on loopback by default. To play from another device, serve the built `Builds/Starfall/` directory over HTTPS and proxy `/v1/` on the same origin to the API. Forward the Authorization and X-Map-Hash, X-Week and X-Ends-At headers. Preserve response bytes. The client accepts plain HTTP only on loopback. The Compose setup is for local use. For public service, limit guest creation and request volume at the proxy, keep PostgreSQL private, back up its volume, separate database roles and protect secrets.
 
 ## Run the services without containers
 
@@ -36,29 +37,33 @@ mkdir -p artifacts/service
 artifacts/service/api
 ```
 
-In a second terminal from the repository root, prepare the current map. The generator build requires .NET 10 SDK. Replace `linux-x64` with the runtime ID matching your job host. The output includes the runtime. Keep the entire generator directory.
+In a second terminal from the repository root, prepare the current map. The weekly worker runs [the generator CLI](../generator/generate.mjs) with Node.js 22 or newer. It imports [the same dungeon code](../three/game/dungeon.js) as the browser, with no npm dependencies or separate build.
 
 ```sh
 export DATABASE_URL='host=127.0.0.1 dbname=starfall sslmode=disable'
-dotnet publish generator/Generator.csproj -c Release -r linux-x64 --self-contained -o artifacts/service/generator
-artifacts/service/weekly -current \
-  -generator ./artifacts/service/generator/Generator \
-  -catalog Assets/Resources/Catalog.json -schema shared/map.schema.json
+artifacts/service/weekly -current
 curl -fsS http://127.0.0.1:8080/healthz
+npm start --prefix three
 ```
 
 Omit `-current` to prepare the next week. Use `-seed 42` to reproduce the [fixture](../shared/seed-42.json) in a fresh database. Set `LISTEN_ADDR` to change the native API bind address. The container health probe uses internal port 8080. `/healthz` checks database connectivity. A healthy API can return 404 for an unpublished week.
+
+To verify the generator output without a database, compare the exact bytes from the CLI with the fixture.
+
+```sh
+node generator/generate.mjs --seed 42 --rules 1 --catalog shared/catalog.json | cmp - shared/seed-42.json
+```
 
 ## Publication and timing
 
 - A week starts Monday at 00:00 UTC, including that instant, and ends at the next Monday boundary, excluding that instant. No API restart or write is required for rollover.
 - Each job chooses a random signed 32-bit seed unless overridden. A per-week PostgreSQL transaction lock prevents duplicate work. A retry returns the existing hash. A failed transaction leaves earlier weeks intact. The generator receives just the seed, rules, catalog and a minimal process environment. It has a 15 second timeout by default (`-timeout`) and a 1 MiB output limit.
-- The C# generator validates geometry and puzzles. The Go job checks UTF-8, [the JSON schema](../shared/map.schema.json), versions, requested seed, indices and objective reachability. PostgreSQL verifies the SHA-256 digest on insert and rejects changes to a published row. The API retrieves the original `bytea` payload. A catalog change must preserve content used by active maps or provide an explicit client update.
+- The JavaScript generator validates geometry and puzzles. The Go job checks UTF-8, [the JSON schema](../shared/map.schema.json), versions, requested seed, indices and objective reachability. PostgreSQL verifies the SHA-256 digest on insert and rejects changes to a published row. The API retrieves the original `bytea` payload. A catalog change must preserve content used by active maps or provide an explicit client update.
 - Practice needs only a download. For ranked play the client waits for hero confirmation, loads the course and requests a unique attempt before the countdown. Canceling hero selection leaves the attempt count unchanged. If the week changes during selection, choose **Try again** to download the new map.
 - All heroes share the weekly leaderboard. The server records UTC start time and expires the attempt after 30 minutes or at weekly cutoff, whichever comes first. The client starts its monotonic timer when control begins and stops it at the valid exit. Pause or backgrounding converts ranked play to practice. The client submits integer milliseconds and ordered switch and exit splits.
 - The API accepts one second or longer, with client time no more than 300 ms ahead of elapsed server time. The server allows up to 20 seconds of extra wall time for countdown, network transit and processing. Accepted runs use the client time directly. Start and finish delays do not add to that score. A finish must reach validation before expiry. Retrying an already accepted proof retrieves its original receipt, even if the response was lost near cutoff. A different proof for a finished attempt fails.
 - Every switch must appear exactly once before the final exit. Each event must be reachable through previously opened gates. The service checks increasing timestamps, the exact finish split, and an optimistic travel bound of 15 world units per second plus 12 units per segment for burst motion and trigger radii. Distance uses the greater of the straight line and 14 units for each intermediate room on the shortest unlocked route.
-- **The leaderboard is provisional.** These checks cannot verify real movement, damage, combat, pauses or unmodified software. A modified client can fabricate a plausible trace. Independent verification would require a server-side replay or authoritative simulation. A guest token grants control of its identity. PlayerPrefs stores it for local convenience and provides no recovery if lost. The server keeps only a digest. Names are public and may repeat.
+- **The leaderboard is provisional.** These checks cannot verify real movement, damage, combat, pauses or unmodified software. A modified client can fabricate a plausible trace. Independent verification would require a server-side replay or authoritative simulation. A guest token grants control of its identity. Browser local storage keeps it for the current origin when available. A lost token cannot be recovered. The server keeps only a digest. Names are public and may repeat.
 
 ## HTTP examples
 
@@ -106,8 +111,8 @@ Run unit tests and vet with `(cd server && go test ./... && go vet ./...)`. The 
 
 ```sh
 export TEST_DATABASE_URL='host=127.0.0.1 dbname=starfall_test sslmode=disable'
-export STARFALL_GENERATOR="$PWD/artifacts/service/generator/Generator"
+export STARFALL_GENERATOR="$PWD/generator/generate.mjs"
 (cd server && go test -count=1 -race -v ./...)
 ```
 
-The race detector needs a supported Go host with a C compiler. On Unix, unset `STARFALL_GENERATOR` to use a whitespace-sensitive fixture worker for the integration test. Set it to the actual self-contained executable for the full cross-language check. The suite covers schema errors, credential isolation, worker timeouts, failed and concurrent publication, byte preservation, invalid proofs, attempt ownership and expiration, duplicate requests, ties, slower scores, pagination, restart, cutoff and historical standings.
+The race detector needs a supported Go host with a C compiler. On Unix, unset `STARFALL_GENERATOR` to use a whitespace-sensitive fixture worker for the integration test. Set it to the Node module shown above for the full cross-language check. The suite covers schema errors, credential isolation, worker timeouts, failed and concurrent publication, byte preservation, invalid proofs, attempt ownership and expiration, duplicate requests, ties, slower scores, pagination, restart, cutoff and historical standings.

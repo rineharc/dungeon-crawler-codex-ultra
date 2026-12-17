@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse
 import bpy
 
-CHARACTERS = Path(__file__).resolve().parents[2] / "Assets/Characters"
+CHARACTERS = Path(__file__).resolve().parents[2] / "three/assets/Characters"
 WARRIOR = CHARACTERS / "CinderVigil/CinderVigilWarrior.fbx"
 
 

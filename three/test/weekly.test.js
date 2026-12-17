@@ -9,7 +9,7 @@ import { hash } from '../game/dungeon.js';
 import { gameServer } from '../game/serve.mjs';
 
 const file = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
-const catalog = JSON.parse(file('Assets/Resources/Catalog.json'));
+const catalog = JSON.parse(file('shared/catalog.json'));
 const bytes = file('shared/seed-42.json');
 const digest = '147689b6b7b1b7aa87f686597475cd30ffecf2ac9cabde830f6de02c3f3cc095';
 const week = '2026-12-14';

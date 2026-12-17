@@ -1,4 +1,4 @@
-import catalog from '../../Assets/Resources/Catalog.json';
+import catalog from '../../shared/catalog.json';
 import {generate,tutorial,mapHash} from './dungeon.js';
 import {Trial,roomAt,heroes} from './trial.js';
 import {Weekly} from './weekly.js';

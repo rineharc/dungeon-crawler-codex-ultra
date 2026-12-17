@@ -5,7 +5,7 @@ import { generate, tutorial } from '../game/dungeon.js';
 import { Foe } from '../game/guardians.js';
 import { cell, heroes, roomAt, route, Trial } from '../game/trial.js';
 
-const catalog=JSON.parse(readFileSync(new URL('../../Assets/Resources/Catalog.json',import.meta.url)));
+const catalog=JSON.parse(readFileSync(new URL('../../shared/catalog.json',import.meta.url)));
 const map=generate(catalog,42), lesson=tutorial(catalog);
 const right={x:1,y:0}, up={x:0,y:1};
 const point=(p,x,y=0)=>({x:p.x+x,y:p.y+y});
