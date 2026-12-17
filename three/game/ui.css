@@ -1,0 +1,462 @@
+/* Screen layout scales with the smaller dimension of the game viewport. */
+:root {
+  color-scheme: dark;
+  --ink: #0a191e;
+  --teal: #153038;
+  --vellum: #fff1d5;
+  --sub: #c5d1cc;
+  --gold: #efc17f;
+  --aqua: #94e6e2;
+  --edge: #f9cf8e77;
+  --safe-top: max(1em, env(safe-area-inset-top));
+  --safe-left: max(1em, env(safe-area-inset-left));
+  --safe-right: max(1em, env(safe-area-inset-right));
+  --safe-bottom: max(1em, env(safe-area-inset-bottom));
+  --serif: SerifSun, Georgia, serif;
+  background: var(--ink);
+}
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none }
+#world, #ui { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none }
+#world { display: block }
+#ui {
+  font: clamp(13px,min(1.36vw,2.08vh),24px)/1.3 Fira, system-ui, sans-serif;
+  color: var(--vellum);
+  -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+#ui:not(.live) { touch-action: pan-y }
+#ui.live, #content { pointer-events: none }
+#ui *, #ui *::after, #ui *::before { box-sizing: border-box }
+#ui [hidden] { display: none !important }
+#content, #hud { position: absolute; inset: 0 }
+#ui.painting::before {
+  content: ''; position: absolute; inset: 0;
+  background: var(--title) 58% 26% / cover no-repeat;
+}
+#ui :is(p,h1,b,small,header,em,fieldset,table) { margin: 0; padding: 0; font-weight: normal; font-style: normal }
+#ui h1 { font: normal 2.75em/1.1 var(--serif) }
+#ui p { color: var(--sub); font-size: .95em; line-height: 1.45 }
+#ui .glyph { width: 1.24em; height: 1.24em; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0 }
+#ui button, #ui input {
+  pointer-events: auto; color: inherit; font: inherit; border: 0; padding: 0; margin: 0;
+  border-radius: 0; background: none; appearance: none; touch-action: manipulation;
+}
+#ui button { display: flex; gap: .65em; align-items: center; justify-content: center; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s }
+#ui button > * { pointer-events: none }
+#ui button:disabled { opacity: .44; cursor: default }
+#ui button:focus { outline: none }
+#ui button:focus-visible, #ui input:focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px }
+#ui :is(.choice,.tool,.hero-card).selected:focus-visible { outline: none }
+#ui kbd {
+  background: #354344; color: var(--vellum); font: .83em Fira, sans-serif; letter-spacing: .03em;
+  padding: .18em .5em; border-radius: .24em; border: 1px solid #ffdfad3b; white-space: nowrap;
+}
+#ui .overline, #ui .subtitle, #ui .hero-card small {
+  display: flex; align-items: center; justify-content: center; gap: 1em; color: var(--gold);
+  text-transform: uppercase; font-size: .86em; line-height: 1.45; letter-spacing: .17em; padding-left: .17em;
+}
+#ui .ornament { display: block; position: relative; height: 1px; width: 83%; margin: .8em auto; background: linear-gradient(90deg,transparent,var(--edge) 40%,var(--edge) 60%,transparent) }
+#ui .ornament::after, #ui .panel::before, #ui .hero-card::after {
+  content: ''; position: absolute; top: 0; left: 50%; width: .55em; height: .55em; transform: translate(-50%,-50%) rotate(45deg);
+  background: var(--gold); box-shadow: 0 0 0 .25em #10262a;
+}
+#ui .choice, #ui .keypad button {
+  width: 100%; position: relative; min-height: 3.05em; padding: .3em 1.25em; font-size: 1.12em;
+  color: var(--vellum); background: #11272bd9; border: 1px solid var(--edge); border-radius: .17em;
+}
+#ui .choice > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#ui .choice .glyph { color: var(--gold); width: 1.1em; height: 1.1em }
+#ui .choice.minor { min-height: 2.85em; font-size: 1em; border-color: #ffffff37; color: var(--sub); background: #ffffff05 }
+#ui .choice.minor .glyph { color: var(--sub) }
+#ui .choice.selected, #ui .keypad button.selected {
+  color: #fff4dd; border-color: #f8cb87;
+  background: linear-gradient(100deg,#205054,#266268 50%,#18464b);
+  box-shadow: inset 0 0 0 3px #123a40, inset 0 0 0 4px #ffdd9a57, 0 3px 1em #0002;
+}
+#ui .choice:active:not(:disabled) { filter: brightness(1.18) }
+#ui .choice.selected .glyph { color: #ffdc98 }
+#ui .pair { display: flex; width: 100%; gap: .75em; justify-content: center }
+#ui .pair > * { flex: 1 }
+#ui #notice {
+  position: absolute; z-index: 30; left: 50%; bottom: var(--safe-bottom); transform: translateX(-50%); text-align: center;
+  background: #0b1c20fa; color: var(--gold); border: 1px solid var(--edge); padding: .65em 1.25em;
+  width: max-content; max-width: 90vw; border-radius: .3em; box-shadow: 0 3px 20px #070e1055; pointer-events: none;
+}
+
+/* Main menu */
+#ui .title-scene {
+  pointer-events: auto; position: absolute; inset: 0;
+  background: linear-gradient(90deg,rgba(4,18,23,.88),rgba(6,19,23,.71) 29%,rgba(7,19,24,.38) 40%,transparent 58%),
+              linear-gradient(0deg,#09141888,transparent 21%,transparent 90%,#101b2225);
+}
+#ui .title-menu {
+  display: flex; flex-direction: column; align-items: center;
+  position: absolute; top: 50%; left: max(15.2em,24.4%); width: 29em;
+  transform: translate(-50%,-50%); text-align: center; text-shadow: 0 3px .55em #03171a;
+}
+#ui .starline { width: 76%; display: flex; align-items: center; justify-content: center; gap: .9em; margin-bottom: .65em }
+#ui .starline::before, #ui .starline::after, #ui .selector .overline::before, #ui .selector .overline::after {
+  content: ''; width: 100%; height: 1px;
+  background: linear-gradient(90deg,transparent,#ebc787);
+}
+#ui .starline::after, #ui .selector .overline::after { transform: rotate(180deg) }
+#ui .crest { width: 3.95em; height: 3.95em; color: var(--gold); flex-shrink: 0 }
+#ui .title-menu h1 {
+  font-size: 5.02em; text-transform: uppercase; line-height: 1; letter-spacing: .052em; padding-left: .052em;
+  color: #fff2d3; text-shadow: 0 3px 18px #27120888, 0 1px #dba45b;
+}
+#ui .title-menu .subtitle { margin-top: .67em; font-size: 1em; letter-spacing: .39em; padding-left: .39em }
+#ui .title-menu nav { width: 22.9em; display: grid; gap: .58em; margin: 2.8em auto 1.15em }
+#ui .title-menu .choice {
+  font: 1.48em var(--serif); padding: .42em 1.85em; min-height: 2.34em;
+  background-color: #102629df; border-color: #efc38170;
+}
+#ui .title-menu .choice.selected { border-color: var(--gold) }
+#ui .title-menu .glyph { position: absolute; left: 1em; width: .92em; height: .92em; opacity: .86 }
+#ui .title-menu .choice i { position: absolute; right: 1.13em; width: .43em; height: .43em; transform: rotate(45deg); color: var(--gold); opacity: 0 }
+#ui .title-menu .selected i { opacity: 1; background: currentColor; outline: 1px solid #e1bb79aa; outline-offset: 3px }
+#ui .title-menu .selected .glyph { opacity: 1 }
+#ui .title-menu .menu-hint { min-height: 1.6em; color: #d2d9d0; letter-spacing: .015em }
+#ui .tools { position: absolute; top: var(--safe-top); right: var(--safe-right); display: flex; gap: .52em }
+#ui .tool { width: 2.75em; height: 2.75em; background: #0b1b20c9; border: 1px solid var(--edge); border-radius: .28em }
+#ui .tool.selected { background: #194247; color: var(--gold); border-color: var(--gold) }
+
+/* Modal and hero selection */
+#ui .screen {
+  position: absolute; inset: 0; pointer-events: auto; display: flex; align-items: center; justify-content: center;
+  text-align: center; background: #06171ce0; backdrop-filter: blur(5px); padding: 1em; overflow: auto;
+}
+#ui .panel {
+  width: min(33em,94vw); position: relative; margin: auto; display: flex; flex-direction: column; align-items: stretch; gap: .68em;
+  padding: 2.15em 3.2em; background: linear-gradient(157deg,#1b373b,#102328 65%); border: 1px solid var(--edge);
+  box-shadow: 0 1em 4em #0007, inset 0 0 0 .32em #0d2024, inset 0 0 0 calc(.32em + 1px) #fbda9520;
+  border-radius: .25em;
+}
+#ui .panel::before { width: .9em; height: .9em; box-shadow: 0 0 0 .22em #14292c,0 0 0 calc(.22em + 1px) var(--edge) }
+#ui .panel header { margin-bottom: .4em }
+#ui .panel .overline { color: var(--aqua); font-size: .82em; margin-bottom: .6em }
+#ui .panel .ornament { margin-bottom: .4em }
+#ui .panel p { margin: .32em auto }
+#ui .panel .highlight { color: var(--gold) }
+#ui .setting em { margin-left: auto; color: var(--aqua) }
+#ui .setting .glyph:last-child { width: .72em }
+#ui .setting.selected em { color: var(--vellum) }
+#ui .panel .pair { margin-top: .3em }
+#ui .panel.help { width: min(40em,94vw) }
+#ui table { width: 100%; border-collapse: collapse; text-align: left }
+#ui td, #ui th { padding: .38em .3em; font-weight: 400; border-bottom: 1px solid #fff2 }
+#ui td { color: var(--sub); overflow-wrap: anywhere }
+#ui th, #ui td:first-child { color: var(--gold) }
+#ui .scores td:last-child { text-align: right; color: var(--aqua); white-space: nowrap }
+#ui .finish-time { font-size: 3em; color: var(--gold); line-height: 1.1 }
+#ui .finish-time.won { color: var(--aqua) }
+#ui .entry input {
+  width: 100%; color: var(--aqua); background: #0e2126; letter-spacing: .04em;
+  border: 1px solid #456367; border-radius: .22em; font-size: 1.42em; padding: .41em; text-align: center;
+}
+#ui .keypad { display: grid; gap: .38em }
+#ui .number { grid-template-columns: repeat(3,1fr) }
+#ui .letters { grid-template-columns: repeat(10,1fr); gap: .18em }
+#ui .keypad button { min-height: 2.33em; padding: .1em; font-size: 1em; background-color: #ffffff07; border-color: #ffffff30 }
+#ui .letters button:nth-last-child(2) { grid-column: span 3 }
+#ui .screen.loading { flex-direction: column; background: var(--ink); gap: 1.1em }
+#ui .loading progress {
+  appearance: none; accent-color: var(--aqua); border: 0; overflow: hidden; background: #2a4445;
+  width: min(18em,80vw); height: .29em; border-radius: 1em; margin-top: .38em;
+}
+#ui .loading progress::-webkit-progress-bar { background: transparent }
+#ui .loading progress::-webkit-progress-value { background: var(--aqua) }
+#ui .loading progress::-moz-progress-bar { background: var(--aqua) }
+#ui .loading .crest { animation: rotate-crest 8s linear infinite }
+@keyframes rotate-crest { to { transform: rotate(360deg) } }
+
+#ui .selector { background: radial-gradient(ellipse at top,#172f33f0,#06151afc 76%); padding: .85em 1.2em }
+#ui .selector section { margin: auto; width: min(74em,96vw) }
+#ui .selector h1 { margin: .24em 0 .55em; font-size: 3.2em }
+#ui .selector .overline::before, #ui .selector .overline::after { width: 7.5em }
+#ui .selector .cards { display: flex; gap: 1.35em }
+#ui .hero-card {
+  flex: 1; display: flex; flex-direction: column; min-width: 0; gap: 0; position: relative;
+  background: linear-gradient(160deg,#264044,#12262a); border: 1px solid var(--edge); box-shadow: 0 8px 18px #0003;
+}
+#ui .hero-card > * { width: 100% }
+#ui .hero-card.selected {
+  border-color: var(--gold); background: linear-gradient(160deg,#29595c,#1d393d);
+  box-shadow: 0 0 0 1px var(--gold),0 4px 3em #b5904e29;
+}
+#ui .hero-card::after { opacity: 0; width: .65em; height: .65em }
+#ui .hero-card.selected::after { opacity: 1; outline: 1px solid var(--gold); outline-offset: .2em }
+#ui .hero-card::before { content: ''; position: absolute; inset: .36em; border: 1px solid #ffe3aa88; pointer-events: none; opacity: 0; z-index: 1 }
+#ui .hero-card.selected::before { opacity: 1 }
+#ui .portrait {
+  height: min(19em,42vh); background: var(--portraits) var(--crop) 0 / 320.5% auto no-repeat;
+  filter: brightness(.79); transition: filter .18s;
+}
+#ui .hero-card.selected .portrait { filter: none }
+#ui .hero-card small {
+  align-self: center; position: absolute; width: auto; top: 0; z-index: 2;
+  transform: translateY(-50%); background: #102328; color: var(--hero);
+  border: 1px solid var(--hero); font-size: .8em; height: 2.45em; padding: 0 1.2em; letter-spacing: .12em;
+}
+#ui .hero-copy { position: relative; border-top: 1px solid var(--hero); display: flex; flex-direction: column; align-items: center; padding: 1.62em .4em 1.45em }
+#ui .hero-copy b { font: normal 2.45em/1.1 var(--serif) }
+#ui .hero-copy .basic { display: flex; gap: .44em; align-items: center; color: var(--hero); font-size: 1.09em; margin-top: .18em }
+#ui .hero-copy .ornament { margin: 1.05em 0 }
+#ui .hero-skill { font-size: 1.14em; color: var(--gold) }
+#ui .hero-skill span { margin: 0 .23em }
+#ui .explanation { margin-top: .46em; color: var(--sub) }
+#ui .selector footer { display: grid; grid-template-columns: 1fr 4fr 1fr; align-items: center; gap: 1em; padding-top: 1.2em }
+#ui .selector footer small { color: var(--gold); text-align: right }
+
+
+/* In-game controls stay above the world. Empty space goes through to aiming. */
+#hud {
+  --rim: #e9b87594;
+  --slate: #101f24ed;
+  --gutter: 1.1em;
+  font-size: clamp(11px,min(1.38vw,2.1vh),23px);
+}
+#hud #flash, #world-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+#world-labels { contain: layout paint }
+#hud #flash { background: #f13b34 }
+#hud .frame { background: var(--slate); border-radius: .24em; border: 1px solid var(--rim); box-shadow: 0 .25em .65em #18160d26 }
+#hud .vitals, #hud .timer, #hud .progress, #hud .lesson, #hud .skip {
+  position: absolute; top: var(--safe-top); z-index: 2;
+}
+#hud .vitals { left: var(--safe-left); width: 14.8em; padding: .68em .92em; color: var(--aqua) }
+#hud .lives { display: flex; align-items: center; gap: .84em; color: var(--vellum); margin: .07em 0 .5em .2em }
+#hud .lives i, #hud #crit i { transform: rotate(45deg); width: .91em; height: .91em; background: #5a6262; box-shadow: inset 0 0 0 .17em #35494a }
+#hud .lives i.on { background: #dd6948; box-shadow: inset 0 0 0 .18em #d55737,inset 0 0 0 .28em #ffdf9b }
+#hud #hp { margin-left: auto; letter-spacing: .05em }
+#hud .cooldown { display: flex; align-items: center; gap: .32em; line-height: 1.38; margin-top: .38em; font-size: .98em }
+#hud .cooldown.ability { color: var(--hero) }
+#hud .cooldown i, #hud .cooldown b { display: block; height: .25em; border-radius: 1em }
+#hud .cooldown i { margin-left: .28em; flex: auto; background: #ffffff2e; min-width: 2em }
+#hud .cooldown b { background: currentColor; transform-origin: left }
+#hud .cooldown span { min-width: 3.65em; text-align: right; color: var(--vellum); font-size: .93em }
+#hud #crit { display: flex; align-items: center; gap: .64em; margin: .56em .1em 0; padding-top: .53em; border-top: 1px solid #ffffff2b; color: var(--sub); font-size: .93em }
+#hud #crit i { width: .62em; height: .62em; background: transparent; box-shadow: inset 0 0 0 1px #7d9596 }
+#hud #crit i.on { background: var(--gold); box-shadow: none }
+#hud #crit.critical { color: var(--gold) }
+#hud #crit span { margin-left: auto }
+#hud #buffs:not(:empty) { position: absolute; top: calc(100% + .5em); left: 0; width: max-content; max-width: 100%; padding: .5em .7em; background: var(--slate); border-radius: .25em; color: #e4cbff }
+#hud .timer, #hud .lesson, #hud #count { left: 50%; transform: translateX(-50%); text-align: center; padding: .5em 1.2em; min-width: 13.3em }
+#hud .timer .overline { font-size: .77em }
+#hud .timer b { font-size: 1.76em; line-height: 1.12; letter-spacing: .02em }
+#hud .practice { position: absolute; left: 50%; top: 112%; transform: translateX(-50%); width: max-content; background: var(--slate); font-size: .85em; padding: .45em .75em; border-radius: .2em }
+#hud .progress { display: flex; right: var(--safe-right); align-items: center; padding: .43em; gap: .35em }
+#hud .progress #objective { color: var(--gold); padding: 0 .56em; font-size: 1em }
+#ui .hud-btn {
+  background: #24464a; border: 1px solid #d4b97573; border-radius: .26em; padding: .44em .65em;
+  gap: .45em; font-size: 1.04em; height: 2.42em;
+}
+#ui .hud-btn:hover, #ui .minimap:hover { background: #285458; border-color: var(--gold) }
+#hud [data-action=pause] .glyph { stroke-width: 4 }
+#hud .minimap { position: absolute; right: var(--safe-right); top: calc(var(--safe-top) + 4.06em); width: 11.3em; height: 10.9em; padding: .32em; pointer-events: auto }
+#hud .minimap svg { width: 100%; height: 100% }
+#hud .bindings, #hud .tip {
+  position: absolute; bottom: var(--safe-bottom); left: 50%; transform: translateX(-50%); background: var(--slate);
+  border: 1px solid #e4c29559; border-radius: .35em; padding: .6em 1.15em; display: flex; align-items: center;
+  color: var(--sub); gap: 1.2em; width: max-content; max-width: 97vw; white-space: nowrap;
+}
+#hud .bindings span { display: inline-flex; align-items: center; gap: .42em; font-size: .94em }
+#hud .tip { bottom: calc(var(--safe-bottom) + 3.45em); color: var(--gold); white-space: normal; text-align: center }
+#hud #condition { top: calc(var(--safe-top) + 5.2em); bottom: auto }
+#hud.touch #tip, #hud .tip.hint { bottom: var(--safe-bottom) }
+#hud .lesson { padding: .95em 2em; width: max-content }
+#hud .lesson .overline { margin-bottom: .65em }
+#hud .lesson-steps { display: flex; gap: 2em; font-size: 1.24em }
+#hud .lesson-steps b { display: inline-flex; align-items: center; gap: .42em }
+#hud .lesson-steps .glyph { display: none }
+#hud .lesson-steps b.done { color: var(--aqua) }
+#hud .lesson-steps b.done .glyph { display: block }
+#hud .lesson-steps b.done kbd { display: none }
+#hud .skip { right: var(--safe-right) }
+#hud #count { position: absolute; top: 62%; display: flex; align-items: center; gap: .85em; padding: .4em 1.35em; justify-content: center; color: var(--gold) }
+#hud #count span { font: 1.45em var(--serif) }
+#hud #count b { font: 2.7em var(--serif); color: var(--vellum) }
+#hud #map-overlay, #hud #blessing {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  pointer-events: auto; text-align: center; background: #07141b6e; cursor: default;
+}
+#hud #map-overlay { padding-top: 4em }
+#hud .chart {
+  background: #0c2025f7; width: min(90vw,54em); height: calc(100% - 9em); display: flex; align-items: center;
+  flex-direction: column; padding: 1.4em 2em; gap: 1em; margin-top: 2.8em;
+}
+#hud .chart header { width: 100%; position: relative }
+#hud .chart h1 { font-size: 2em }
+#hud .chart button { position: absolute; right: 0; top: .2em }
+#hud .chart svg:not(.glyph) { min-height: 0; flex: 1; width: 100% }
+#hud .legend { display: flex; gap: .35em 1.4em; justify-content: center; flex-wrap: wrap }
+#hud .legend span:last-child { color: var(--aqua) }
+#hud .chart p { color: var(--gold); font-size: .87em }
+#hud #blessing { z-index: 4; background: #07141bdc; backdrop-filter: blur(4px) }
+#hud #blessing section { width: min(52em,92vw) }
+#hud #blessing h1 { margin: .26em 0 .9em; font-size: 3em }
+#hud .boon { flex-direction: column; padding: 1.75em .65em; color: var(--aqua); font-size: 1.13em; background: #18343a }
+#hud .boon b { font: 1.6em var(--serif); color: var(--gold) }
+#hud .boon kbd { font-size: .59em; vertical-align: middle }
+#hud .boon .glyph { font-size: 1.77em; color: var(--aqua) }
+#hud .boon:last-child .glyph { color: #d8b3ff }
+#hud .boon:hover { background: #205054; border-color: var(--gold) }
+#hud.show-map :is(.minimap,.pads,.bindings,.tip,#world-labels), #hud.choosing :is(.pads,.bindings,.tip,#world-labels),
+#hud.touch .bindings, #hud:not(.touch) .pads { display: none }
+
+/* World-space callouts */
+#world-labels > * { position: absolute; left: 0; top: 0; white-space: nowrap; text-align: center }
+#world-labels .badge, #world-labels .guardian span {
+  border-radius: .28em; background: #0e1b21ef; padding: .35em .74em;
+  box-shadow: 0 2px 6px #080d1130; font-size: .92em; letter-spacing: .03em;
+}
+#world-labels .diamonds { color: #ff8c68; font-size: 1em; letter-spacing: .08em; -webkit-text-stroke: 2px #431c23; paint-order: stroke fill }
+#world-labels .guardian span { display: block; position: relative; margin-bottom: .16em; padding-bottom: .52em }
+#world-labels .guardian span b::before { content: ''; display: inline-block; width: .53em; height: .53em; margin-right: .5em; background: currentColor; transform: rotate(45deg) }
+#world-labels .guardian i { display: block; width: 100%; transform-origin: left; height: 100% }
+#world-labels .guardian span i { position: absolute; bottom: 0; left: 0; height: .18em; background: currentColor }
+#world-labels .guardian div { width: var(--span); height: .57em; background: #491e27; border: .11em solid #1c151b; margin: auto; position: relative }
+#world-labels .guardian div::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,transparent calc(100% - 1px),#1c151b 0) 0 0 / calc(100% / var(--units)) }
+#world-labels .damage { font-size: 1.53em; -webkit-text-stroke: .15em #231519; paint-order: stroke fill; text-shadow: 0 2px 4px #26171d88 }
+#world-labels .heavy { font-size: 1.85em }
+
+/* Multi-touch layout */
+#hud .pads > * {
+  width: 6.25em; height: 6.25em; position: absolute; bottom: calc(1.3em + var(--safe-bottom));
+  right: calc(1.1em + var(--safe-right)); pointer-events: auto; touch-action: none;
+  border-radius: 50%; border: .12em solid; background: #071a20bf; flex-direction: column; gap: .23em;
+}
+#hud .pads > button:active { background: #174648e0; color: #fff4de }
+#hud .pads .glyph { font-size: 1.26em }
+#hud .pads [data-pad=fire] { width: 7.45em; height: 7.45em; color: var(--aqua) }
+#hud .pads [data-pad=dash] { right: calc(9.65em + var(--safe-right)); bottom: calc(.35em + var(--safe-bottom)) }
+#hud .pads [data-pad=skill] { right: calc(8.65em + var(--safe-right)); bottom: calc(7.5em + var(--safe-bottom)); color: var(--aqua) }
+#hud .pads [data-pad=interact] { width: 5.45em; height: 5.45em; right: calc(.82em + var(--safe-right)); bottom: calc(9.65em + var(--safe-bottom)); color: var(--gold) }
+#hud .pads #stick {
+  width: 11.4em; height: 11.4em; left: calc(1.4em + var(--safe-left)); right: auto;
+  bottom: calc(1.55em + var(--safe-bottom)); border-color: #fff6d6ba; display: grid; place-items: center;
+}
+#hud .pads #stick i { width: 34%; height: 34%; background: #89e3dcce; border-radius: 50%; pointer-events: none }
+
+
+@media(max-width: 870px), (max-height: 620px) {
+  #ui { font-size: clamp(11px,min(1.5vw,2.16vh),15px) }
+  #ui .title-menu h1 { font-size: 4.5em }
+  #ui .title-menu nav { width: 21em; margin: 1.9em auto .8em }
+  #ui .panel { gap: .55em; padding: 1.5em 2.3em }
+  #ui .panel .choice { min-height: 2.88em }
+  #hud .bindings { gap: .9em; padding: .48em .87em }
+  #hud .minimap { width: 9.5em; height: 9.2em }
+}
+@media(max-height: 495px) and (orientation: landscape) {
+  #ui .title-menu { left: max(13em,24.4%); width: 26em }
+  #ui .title-menu h1 { font-size: 3.65em }
+  #ui .title-menu .subtitle { font-size: .85em }
+  #ui .title-menu .choice { font-size: 1.35em; min-height: 2.22em }
+  #ui .title-menu nav { margin: 1.4em auto .8em; gap: .48em }
+  #ui .starline { margin-bottom: .22em }
+  #ui .starline .crest { width: 2.7em; height: 2.7em }
+  #ui .panel { gap: .49em; padding: 1.35em 1.8em }
+  #ui .panel .choice { min-height: 2.45em }
+  #ui .panel h1 { font-size: 2.15em }
+  #ui .panel td, #ui .panel th { padding: .15em .36em }
+  #ui .panel.help { width: min(55em, 95vw); font-size: .86em }
+  #ui .selector section { width: min(62em,96vw) }
+  #ui .selector h1 { font-size: 2.15em; margin: .08em 0 .39em }
+  #ui .selector footer { padding-top: .78em }
+  #ui .hero-card small { font-size: .8em; height: 2em }
+  #ui .portrait { height: 40vh }
+  #ui .hero-copy { padding: 1em .5em }
+  #ui .hero-copy b { font-size: 1.8em }
+  #ui .hero-copy .ornament { margin: .6em 0 }
+  #ui .hero-skill { font-size: 1.05em }
+  #ui .explanation { font-size: .9em; margin-top: .28em }
+  #ui #notice { bottom: .48em; font-size: 1em }
+  #hud .chart { padding: .7em 1.1em; gap: .5em; margin-top: 1.2em; height: calc(100% - 5.5em) }
+  #hud .chart h1 { font-size: 1.55em }
+  #hud .pads { font-size: .91em }
+  #hud .lesson-steps { font-size: 1.08em }
+  #hud .vitals { font-size: .92em }
+  #hud .bindings { gap: .64em }
+}
+@media(max-height: 365px) and (orientation: landscape) {
+  #ui .starline { display: none }
+  #ui .portrait { height: 35vh }
+  #ui .panel.help { font-size: .81em }
+  #ui .hero-copy { padding-bottom: .7em }
+  #hud .pads { font-size: .85em }
+}
+@media(max-width: 725px) {
+  #hud .bindings span:nth-last-child(-n+2) { display: none }
+  #hud .lesson-steps { gap: 1em }
+  #hud .progress .hud-btn span { display: none }
+}
+@media(max-aspect-ratio: 6/5) {
+  #ui { font-size: clamp(13px,2vw,20px) }
+  #ui.painting::before { background-position: 79% 4% }
+  #ui .title-scene { background: linear-gradient(0deg,#04151af7,#04151ad9 44%,#04151a31 73%,transparent) }
+  #ui .title-menu { top: auto; bottom: max(4vh,env(safe-area-inset-bottom)); left: 50%; width: min(96vw,36em); transform: translateX(-50%) }
+  #ui .title-menu h1 { font-size: min(14.6vw,5.7em) }
+  #ui .title-menu .subtitle { font-size: min(3.4vw,1.1em) }
+  #ui .title-menu nav { width: min(21em,80vw); margin: 2.1em auto 1em }
+  #ui .title-menu .choice { font-size: 1.43em; min-height: 2.55em }
+  #ui .title-menu .crest { width: 3em; height: 3em }
+  #ui .panel { width: min(92vw,33em); padding: 1.6em 1.4em }
+  #ui .screen { padding: 1em .65em }
+  #ui .selector section { width: min(38em,94vw) }
+  #ui .selector h1 { font-size: 2.55em }
+  #ui .selector .cards { display: grid; gap: .9em }
+  #ui .hero-card { flex-direction: row; height: min(13.4em,23vh) }
+  #ui .hero-card small { display: none }
+  #ui .portrait { width: 39%; height: 100% }
+  #ui .hero-copy { position: relative; border-top: none; border-left: 1px solid var(--hero); width: 61%; height: 100%; padding: .5em; justify-content: center }
+  #ui .hero-copy b { font-size: 2em }
+  #ui .hero-copy .ornament { margin: .68em auto }
+  #ui .hero-skill { font-size: 1em }
+  #ui .explanation { margin-top: .3em; font-size: .88em; line-height: 1.2 }
+  #ui .selector footer { display: flex; justify-content: space-between; font-size: .95em }
+  #ui .selector footer .choice { width: 7.4em }
+  #ui .selector footer small { display: none }
+  #ui .selector footer p { font-size: .9em }
+  #hud { font-size: clamp(10.5px,2.54vw,16px) }
+  #hud .timer { min-width: 11em; padding: .46em .72em; left: auto; transform: none; right: var(--safe-right) }
+  #hud .timer .overline { display: none }
+  #hud .timer b { font-size: 1.42em }
+  #hud .progress { top: calc(3.35em + var(--safe-top)) }
+  #hud .minimap { top: calc(7.35em + var(--safe-top)); width: 8.6em; height: 8.6em }
+  #hud .practice { top: auto; bottom: -6.4em; right: -.1em; transform: none; left: auto }
+  #hud .lesson { top: calc(var(--safe-top) + 4.5em); padding: .9em 1em }
+  #hud .lesson-steps { gap: .7em; font-size: 1.04em }
+  #hud .bindings span:nth-last-child(-n+4) { display: none }
+  #hud .tip { max-width: 88vw }
+  #hud .tip.hint, #hud.touch #tip { bottom: calc(var(--safe-bottom) + 16em) }
+  #hud #condition { top: calc(var(--safe-top) + 12em); max-width: 52vw }
+  #hud #blessing section { width: min(87vw,35em) }
+  #hud #blessing .pair { flex-direction: column }
+  #hud #blessing .boon { font-size: 1.33em }
+  #hud .chart { padding: 1.4em 1em; margin-top: 5.5em; height: calc(100% - 13em) }
+  #hud .chart .legend { gap: .64em 1.1em }
+}
+@media(max-width: 400px) {
+  #ui .panel { padding-left: 1em; padding-right: 1em }
+  #ui .title-menu nav { gap: .44em }
+  #ui .selector h1 { font-size: 2.23em }
+  #ui .hero-copy { font-size: .93em }
+  #hud .vitals { font-size: .93em }
+  #hud .pads { font-size: .88em }
+}
+@media(max-width: 345px) and (orientation: portrait) {
+  #ui .panel.help { font-size: .82em; padding-inline: .7em }
+}
+@media(max-height: 350px) and (orientation: landscape) {
+  #ui .screen { padding: .44em 1em }
+  #ui .panel { gap: .4em; padding: .9em 1.6em }
+  #ui .panel.help { font-size: .78em }
+  #ui .panel .overline { margin-bottom: .25em }
+  #ui .panel .ornament { margin-top: .48em; margin-bottom: .2em }
+  #ui .panel .pair { margin-top: .08em }
+  #ui .selector footer { padding-top: .5em }
+  #ui .keypad button { min-height: 2.15em }
+}
+@media(prefers-reduced-motion: reduce) {
+  #ui *, #ui *::before, #ui *::after { animation: none !important; transition: none !important }
+}

@@ -2,6 +2,12 @@
 
 Read [README.md](README.md) and [the verification record](docs/testing.md). The original brief is Unity-RPG-Codex-Prompt.md. The Unity project is at the repository root. All four milestones have implementations. Use silent automation for this user. Pass `-noaudio` to Unity and `-mute` to ordinary Starfall players. QA never plays audio.
 
+## Three.js client
+
+The playable browser client lives in [three/game](three/game). Start with [the browser guide](three/README.md) or open `Builds/Starfall/index.html` offline. The original Unity project and the separate comparison under `Builds/Three/` remain available. New browser gameplay work can use the portable mesh and pose library without opening Unity. Keep the shared catalog and the Go API compatible.
+
+The automated suite covers deterministic courses, solutions with all heroes, item behavior, attack timing, movement across all 15 rigs, and the weekly client. Silent GPU browser checks exercised First Light, the three hero skills, retry, the Light profile and a scripted seed 42 win. A separate integration check used a disposable database and the existing Go service. Physical controllers and phones still need hardware playtesting.
+
 ## Guardian combat
 
 Choose **Enter seed → 42** and head west around the central wall. The Sunfang Lion is the first of [ten guardians with distinct attacks](docs/concepts/expansion/README.md#guardian-attacks). They track the last place they saw you, commit to marked attacks and leave openings as they recover. The [combat gallery](docs/gallery/sunfall/guardian-combat.jpg) shows the floor markings, health bars and status warnings. The silent preview in `Builds/Combat/Guardian-Combat.mp4` shows the fights and how to respond.
