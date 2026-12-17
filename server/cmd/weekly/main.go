@@ -25,9 +25,9 @@ func main() {
 	})
 	current := flag.Bool("current", false, "prepare the current week instead of next week")
 	var job weekly.Job
-	flag.StringVar(&job.Binary, "generator", "./generator/Generator", "self-contained C# executable")
-	flag.StringVar(&job.Catalog, "catalog", "Catalog.json", "versioned room catalog")
-	flag.StringVar(&job.Schema, "schema", "map.schema.json", "map JSON schema")
+	flag.StringVar(&job.Binary, "generator", "./generator/generate.mjs", "Node.js generator module or executable")
+	flag.StringVar(&job.Catalog, "catalog", "shared/catalog.json", "versioned room catalog")
+	flag.StringVar(&job.Schema, "schema", "shared/map.schema.json", "map JSON schema")
 	flag.DurationVar(&job.Timeout, "timeout", 15*time.Second, "generator time limit")
 	flag.Parse()
 	if flag.NArg() != 0 || job.Timeout <= 0 || job.Timeout > 5*time.Minute {

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {geometry, unpack} from '../src/scene.js';
+import {geometry, unpack} from './scene.js';
 import {meshes, entries} from '../library/library.json';
 import {foeKey} from './actor.js';
 

@@ -11,7 +11,7 @@ sources = sorted((base / "Models").glob("*/*/*.blend"))
 assert len(sources) == 44
 for src in sources:
     key = src.stem[:2]
-    dest = base / "Unity" / key
+    dest = base / "Export" / key
     dest.mkdir(exist_ok=True, parents=True)
     bpy.ops.wm.open_mainfile(filepath=str(src), load_ui=False)
     images = {i.name: i.packed_file.data for i in bpy.data.images if i.packed_file}
@@ -20,7 +20,7 @@ for src in sources:
     metal, roughness = [Image.open(BytesIO(images[n + ".jpg"])).getchannel(0)
                         for n in ("Metallic", "Roughness")]
     zero = Image.new("L", metal.size)
-    # URP Lit takes metallic in red and perceptual smoothness in alpha.
+    # The texture packer reads metallic in red and perceptual smoothness in alpha.
     Image.merge("RGBA", (metal, zero, zero, ImageChops.invert(roughness))).save(
         dest / "MetallicSmoothness.png", compress_level=2)
     animated = int(key) in (2, 3, 7)

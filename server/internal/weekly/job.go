@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"time"
 	"unicode/utf8"
@@ -39,9 +40,16 @@ func (b *boundedOutput) Write(p []byte) (int, error) {
 func (job Job) generate(ctx context.Context, seed int32) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, job.Timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, job.Binary, "--seed", strconv.Itoa(int(seed)), "--rules", race.Rules, "--catalog", job.Catalog)
-	// A self-contained executable needs neither PATH nor database credentials.
-	cmd.Env = []string{"DOTNET_EnableDiagnostics=0"}
+	binary := job.Binary
+	args := []string{"--seed", strconv.Itoa(int(seed)), "--rules", race.Rules, "--catalog", job.Catalog}
+	if filepath.Ext(binary) == ".mjs" {
+		args = append([]string{"--", binary}, args...)
+		binary = "node"
+	}
+	// Resolve the executable in the parent. Keep database credentials and
+	// runtime overrides such as NODE_OPTIONS out of the generator process.
+	cmd := exec.CommandContext(ctx, binary, args...)
+	cmd.Env = []string{}
 	var stdout, stderr boundedOutput
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	cmd.WaitDelay = time.Second

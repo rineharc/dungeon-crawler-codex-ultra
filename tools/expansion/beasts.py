@@ -1,7 +1,7 @@
 """Build the three runtime-driven creature skins from the expansion blends.
 
 Run with Blender's Python from the project root. The source blends stay
-untouched. Unity binds its own materials and drives all the joints in code.
+untouched. The game stores materials and sampled joint transforms separately.
 """
 
 import argparse

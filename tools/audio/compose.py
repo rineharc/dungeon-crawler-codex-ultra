@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2] / "Assets/Resources/Audio"
+ROOT = Path(__file__).resolve().parents[2] / "three/assets/Audio"
 RATE = 32000
 TAU = 2 * np.pi
 BEAT = .5
