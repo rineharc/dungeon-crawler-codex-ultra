@@ -1,0 +1,14 @@
+{
+  "name": "starfall-three-court",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node game/build.mjs",
+    "build:client": "node game/build.mjs --client-only",
+    "build:comparison": "node build.mjs",
+    "start": "node game/serve.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}
