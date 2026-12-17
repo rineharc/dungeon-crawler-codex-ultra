@@ -172,8 +172,10 @@ namespace Starfall
             trial=new Trial(catalog,m,selectedHero,weekly:mode==Mode.Ranked || mode==Mode.Practice);
             stage=new Stage(view,trial);
             trial.effect=Effect;
+            ClearNumbers();
+            if (trial.advanced) trial.impact+=DamageNumber;
             string hash=(mode==Mode.Ranked || mode==Mode.Practice) ? weekly.hash : Dungeon.Hash(Dungeon.Json(m));
-            bestKey=trial.hero.BestKey(mode==Mode.Random ? m.rules+".court" : m.rules,hash);
+            bestKey=trial.hero.BestKey(mode==Mode.Random ? m.rules+".court2" : m.rules,hash);
             localBest=PlayerPrefs.GetInt(bestKey,0);
             yield return null; // The environment and all actors have rendered before the API clock starts.
             if (mode==Mode.Ranked)
@@ -197,8 +199,10 @@ namespace Starfall
             if (trial.reward!=null) Say(trial.reward);
             if (kind=="hint") return;
             stage.Burst(kind,p);
-            sound.Play(kind);
-            if (kind=="hurt") flash=.25f;
+            sound.Play(kind=="reflect" ? "spark" : kind);
+            if (trial.advanced && (kind=="hurt" || kind=="fall"))
+                Popup(p,"−1","FF9074",false,true);
+            if (kind=="hurt") flash=trial.advanced ? .13f : .25f;
             if (kind=="switch")
                 Say(trial.switches==trial.total ? "All seals broken   /   Return to the portal" :
                     $"Seal lit   /   {trial.switches} of {trial.total}");
@@ -374,15 +378,7 @@ namespace Starfall
                 if (introMove && introFire && introDash) { Begin(trial.map,Mode.Lesson); return; }
                 input.use=false;
             }
-            int elapsed=(int)timer.ElapsedMilliseconds;
-            // Small steps keep fast bolts and dashes solid even on slow phones.
-            for (float remaining=Mathf.Min(dt,.15f); remaining>0 && !trial.Ended && trial.offer<0;)
-            {
-                float step=Mathf.Min(remaining,1/60f);
-                trial.Step(step,elapsed,input);
-                remaining-=step;
-                input.dash=input.use=input.skill=false;
-            }
+            trial.StepFrame(dt,(int)timer.ElapsedMilliseconds,input);
             if (page==Page.Intro)
             {
                 var start=trial.Point(Array.FindIndex(trial.map.markers,m=>m.kind=="start"));

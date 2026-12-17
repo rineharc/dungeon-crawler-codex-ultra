@@ -26,13 +26,16 @@ namespace Starfall
             // the main path in that case, never a spawn in a side branch.
             if (keeper!=null) keeper.model=10;
             if (weekly) return;
+            advanced=true;
             foreach (var e in foes)
             {
                 e.delay=e.model switch {
-                    1=>.56f, 2=>.42f, 3=>.76f, 4=>.76f, 5=>.44f, 6=>.64f,
-                    7=>1.06f, 8=>.94f, 9=>.8f, 10=>.8f, _=>0
+                    1=>.72f, 2=>.88f, 3=>.95f, 4=>.86f, 5=>.68f, 6=>.91f,
+                    7=>1.06f, 8=>.94f, 9=>.82f, 10=>.8f, _=>0
                 };
-                if (e.model==10) e.hp=5;
+                e.hp=e.model switch {
+                    3 or 10=>5, 1 or 4 or 6 or 7 or 8 or 9=>4, _=>e.hp
+                };
             }
             // The local encounters are derived from the map without mutating
             // the shared generator, weekly rules, marker IDs or split stream.
@@ -101,7 +104,9 @@ namespace Starfall
                     {
                         if (d<1.6f) Hit();
                         item.used=true;
+                        reward="Trap spent";
                         effect?.Invoke("shatter",item.pos);
+                        reward=null;
                         continue;
                     }
                 }

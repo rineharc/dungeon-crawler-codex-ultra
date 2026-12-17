@@ -210,8 +210,10 @@ namespace Starfall
                 int March(int start,int length) => Mathf.Clamp(frame-start,0,length);
                 float steps=(March(30,27)+March(134,18))*3.7f/fps;
                 float glide=(March(22,40)+March(124,32))*1.8f/fps;
-                guard.pos=gate-new Vector2(1.68f,2.85f+steps);
-                dial.pos=gate+new Vector2(1.31f,-3.85f-glide);
+                var guardPos=gate-new Vector2(1.68f,2.85f+steps);
+                var dialPos=gate+new Vector2(1.31f,-3.85f-glide);
+                if (frame==0) { guard.pos=guardPos; dial.pos=dialPos; }
+                else { guard.WalkTo(guardPos); dial.WalkTo(dialPos); }
                 float turn=Mathf.Sin(2*Mathf.PI*frame/(8*fps));
                 guard.facing=new Vector2(.28f-.12f*turn,-1).normalized;
                 dial.facing=new Vector2(-.32f+.11f*turn,-1).normalized;
@@ -226,8 +228,6 @@ namespace Starfall
                     Require(trial.shots.Exists(s=>s.hostile),"Warden projectile");
                     shots++;
                 }
-                guard.running=frame>30 && frame<=57 || frame>134 && frame<=152;
-                dial.running=frame>22 && frame<=62 || frame>124 && frame<=156;
                 stage.Update(1f/fps);
 
                 float arc=Mathf.Sin(Mathf.PI*frame/(8*fps-1));

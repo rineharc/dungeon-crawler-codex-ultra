@@ -47,7 +47,7 @@ namespace Starfall
             Play(0,0,0,0,1,0);
         }
 
-        public void Play(float time, float dt, float run, float cast, float recovery, float hurt)
+        public void Play(float time, float dt, float run, float cast, float recovery, float hurt, float distance=-1)
         {
             float rise=Sin(3.1f*time), drift=Sin(1.55f*time+.4f);
             // Spend the first quarter of recovery folding the wings back.

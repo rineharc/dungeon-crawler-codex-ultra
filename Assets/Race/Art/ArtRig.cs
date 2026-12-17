@@ -20,8 +20,9 @@ namespace Starfall
         internal ArcherMotion archer;
         internal Transform staff, orb, mid, hem, bow, draw, quiver;
         internal IGuardianMotion guardian;
-        internal float lastPhase, running;
+        internal float lastPhase, running, lastWalked;
         internal bool flashed, winding;
+        internal float flashThreshold=.48f;
         internal float released = -1;
         internal GameObject flare;
 
@@ -117,13 +118,13 @@ namespace Starfall
         }
 
         public static void Animate(Transform model, float phase, float run, float cast, float hurt, float power=0,
-            Vector3 velocity=default, float dash=0)
+            Vector3 velocity=default, float dash=0, float distance=-1, float leap=-1)
         {
             if (!model.TryGetComponent(out ArtRig rig)) return;
             run = Mathf.Clamp01(run);
             cast = Mathf.Clamp01(cast);
             hurt = Mathf.Clamp01(hurt);
-            bool flash = hurt > .48f;
+            bool flash = hurt > rig.flashThreshold;
             if (rig.flashed != flash)
             {
                 var tint = flash ? Look.Mat("FFE0B8", 1) : null;
@@ -134,7 +135,7 @@ namespace Starfall
 
             float dt=Mathf.Max(0,phase-rig.lastPhase);
             rig.lastPhase=phase;
-            if (rig.guardian!=null) AnimateGuardian(rig,phase,dt,run,cast,hurt);
+            if (rig.guardian!=null) AnimateGuardian(rig,phase,dt,run,cast,hurt,distance,leap);
             else if (rig.mage!=null) rig.mage.Play(rig.mageClips,phase,dt,velocity,dash,cast,power,hurt);
             else if (rig.archer!=null) rig.archer.Play(rig.archerClips,phase,dt,velocity,dash,cast,power,hurt);
             else rig.warrior.Play(rig.warriorClips,phase,dt,velocity,dash,cast,power,hurt);

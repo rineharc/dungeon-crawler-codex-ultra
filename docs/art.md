@@ -36,6 +36,18 @@ Each body uses the original 67-bone skeleton and four animation clips. The new w
 
 The [runtime assets](../Assets/Resources/Sunfall/Expansion) use the numbered model folders from the collection. The 2K sources pack metallic in red and smoothness in alpha. Desktop texture caps are 2K for enemies and 1K for objects. Android and iOS import at 1K and 512 respectively. [Rebuild instructions](../tools/expansion/README.md) cover the offline Blender and Unity steps.
 
+### Guardian movement
+
+[Trial](../Assets/Race/Trial.cs) records distance traveled on foot across every simulation step. [Stage](../Assets/Race/Stage.cs) reads the change since the previous rendered frame. This keeps the paws moving even when a slow frame ends on a step too small to change position. Teleports, dives and pounces have separate poses. The Lion folds its forelegs during takeoff and reaches forward before its hind paws land.
+
+The three imported movement clips advance by the distance covered in a full loop. Procedural strides account for the size of each creature, including the small scarabs. The Serpent undulates, the Valkyrie beats her wings, the Tidecaller sweeps her fins and the Prism Guardian spins its shards. See the [movement checks](testing.md#guardian-movement-checks).
+
+### Combat effects
+
+The [guardian attacks](gallery/sunfall/guardian-combat.jpg) use the positions, shapes and timing from [Combat.cs](../Assets/Race/Combat.cs). [AbilityArt.cs](../Assets/Race/Art/AbilityArt.cs) reuses meshes for the floor warnings, moving attacks and their airborne details. The Ability shader draws the colored patterns and animated fills. The hourglass stops the enemy animation clock, including the warnings.
+
+[CombatFeedback.cs](../Assets/Race/Art/CombatFeedback.cs) uses the Impact shader for the Mage’s shards, Warrior’s sparks and Archer’s leaves. A brief hold on the struck model leaves player input and the race clock running. The Defeat shader dissolves each fallen enemy as it recoils. Light graphics keeps the warnings and disables camera shake.
+
 ### Guardians
 
 Both guardians use textured Tripo meshes from the approved [Sentinel](concepts/sentinel/front.png) and [Warden](concepts/warden/front.png) references. Their URP Lit materials use 2048 × 2048 base color, normal and metallic/smoothness maps. The meshes, materials and poses are shared across First Light and generated courses.
@@ -56,7 +68,7 @@ The [four relics](concepts/relics/README.md) are textured Smart Mesh models. The
 
 [Chamber.cs](../Assets/Race/Chamber.cs) uses the walkable grid to place beveled limestone blocks, brass compass lines and vegetation. Each room has a textured [masonry mesh](../Assets/Race/Ashlar.cs), a separate mesh for the inlaid lines and leaves, and reusable [prop geometry](../Assets/Race/Art/Relics.cs). The [gate](../Assets/Race/Art/SunGate.cs) has a dial on both faces. The [arcades](../Assets/Race/Art/Gallery.cs) remain after the lock opens.
 
-The [Sunfall resources](../Assets/Resources/Sunfall) include five shaders. Portal Veil draws the exit vortex and the counter-rotating violet corruption. Spring lights the healing water. Ashlar combines local stone grain with a coarser weathering pattern, shading close to walls and a cutaway around the player. Weave lights the folds and gold trim. Halo draws the light around the moonstone, braziers and pickups. [Art.cs](../Assets/Race/Art/Art.cs) supplies two point-filtered 64 × 64 textures for up to 4,096 color and emission pairs.
+The [Sunfall resources](../Assets/Resources/Sunfall) include eight shaders, three for combat and five for the court. Portal Veil draws the exit vortex and the counter-rotating violet corruption. Spring lights the healing water. Ashlar combines local stone grain with a coarser weathering pattern, shading close to walls and a cutaway around the player. Weave lights the folds and gold trim. Halo draws the light around the moonstone, braziers and pickups. [Art.cs](../Assets/Race/Art/Art.cs) supplies two point-filtered 64 × 64 textures for up to 4,096 color and emission pairs.
 
 The [texture prompts](concepts/sunfall/textures.md) document the generated title painting, travertine and distant valley. These three PNGs and the hero painting ship locally. **Detailed** uses the full architecture, overhanging vines, antialiasing and color grading. **Light** keeps the heroes and gate, uses simpler decorative meshes, skips the smallest props and post-processing, and renders at 75% resolution.
 

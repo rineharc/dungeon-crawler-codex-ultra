@@ -108,13 +108,13 @@ public static class Workshop
             if (!image || image.width < 1024 || image.height < 720)
                 throw new Exception("Missing or undersized Sunfall texture "+name);
         }
-        foreach (var name in new[]{"Ashlar","Weave","Halo","PortalVeil","Spring"})
+        foreach (var name in new[]{"Ashlar","Weave","Halo","PortalVeil","Spring","Ability","Defeat","Impact"})
         {
             var shader = Resources.Load<Shader>("Sunfall/"+name);
             if (!shader || ShaderUtil.ShaderHasError(shader))
                 throw new Exception("Missing or invalid Sunfall shader "+name);
         }
-        Debug.Log("STARFALL SUNFALL PASS: 4 textures and 5 shaders");
+        Debug.Log("STARFALL SUNFALL PASS: 4 textures and 8 shaders");
         foreach (var hero in Hero.All)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{HeroFolder(hero)}/{hero.name}.prefab");
@@ -210,6 +210,7 @@ public static class Workshop
         RelicChecks.Run();
         ExpansionChecks.Run();
         EncounterChecks.Run();
+        CombatChecks.Run();
     }
 
     public static void LinuxQA() => Build(BuildTarget.StandaloneLinux64,"QA/Starfall.x86_64",true);
