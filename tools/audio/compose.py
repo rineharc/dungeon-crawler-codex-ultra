@@ -252,6 +252,22 @@ def effects():
         volley[i:i+len(shot)] += gain*shot
     yield "volley", volley
 
+    # Blink. Pull a breath of air up three octaves, then resolve into
+    # a glassy D and A above Nova's low wave. The last D is a faint echo.
+    t = time(.44)
+    p = sweep(t, pitch(50), pitch(86), .035)
+    air = wind(t, 5400)
+    rush = np.sin(p) + .35*np.sin(1.501*p) + .27*(air - np.roll(air, 6))
+    blink = np.tanh(rush)*env(t,.016,.08)*np.exp(-((t-.045)/.033)**2)
+    for start, note, gain in ((.079,86,.68), (.093,93,.35), (.162,86,.12)):
+        i = round(start*RATE)
+        u = t[:len(t)-i]
+        p = TAU*pitch(note)*u
+        ice = np.sin(p) + .31*np.sin(2.012*p)*np.exp(-13*u)
+        ice += .14*np.sin(3.49*p)*np.exp(-36*u)
+        blink[i:] += gain*ice*env(u,.002,.09)*np.exp(-10.8*u)
+    yield "blink", blink
+
 
 def encode(samples, peak):
     data = np.rint(samples * (32767 * peak / np.max(np.abs(samples)))).astype("<i2")
@@ -272,7 +288,7 @@ def main():
         ROOT.mkdir(parents=True, exist_ok=True)
 
     for name, data in [("music", score()), *effects()]:
-        peak = {"music":.5, "bolt":.68, "dash":.26, "click":.57,
+        peak = {"music":.5, "bolt":.68, "dash":.26, "blink":.42, "click":.57,
                 "spark":.29, "shatter":.61, "warning":.62,
                 "nova":.64, "cleave":.47, "ward":.67, "arrow":.28, "volley":.62}.get(name,.79)
         encoded, pcm = encode(data, peak)

@@ -2,6 +2,7 @@ import * as T from 'three';
 import {rig} from './scene.js';
 import {compass} from './effects.js';
 import {clamp} from './course.js';
+import {staggerDuration} from './guardians.js';
 
 const {sin,atan2,PI,max}=Math;
 const angle=dir=>atan2(-dir.x,dir.y);
@@ -62,7 +63,8 @@ export function actor(stage,t,enemy){
     root.visible=foot.visible=show;
     if(flare)flare.visible=show && unit.wind>0 && unit.hp>0;
     if(!show)return;
-    const heading=enemy && moving && !enemy.attacking && !enemy.wind && enemy.heading &&
+    const charging=hero && key==='warrior' && t.dash>0;
+    const heading=charging?t.dashVector:enemy && moving && !enemy.attacking && !enemy.wind && enemy.heading &&
         (enemy.heading.x||enemy.heading.y)&&!enemy.ranged?enemy.heading:unit.facing;
     const target=angle(heading),diff=target-yaw;
     yaw+=atan2(sin(diff),Math.cos(diff))*clamp(dt*29);
@@ -79,7 +81,11 @@ export function actor(stage,t,enemy){
       if(t.power>0)sample('skill',1-t.power/t.hero.duration,1-(key==='warrior'?.48:.2)*motion);
       if(t.dash>0)sample('dash',1-t.dash/.19);
     }else{
-      if(winding && !enemy.wind)released=0;
+      if(enemy.stagger>0){
+        released=1;
+        const phase=1-enemy.stagger/staggerDuration;
+        root.rotateX(.26*sin(PI*Math.sqrt(phase)));
+      }else if(winding && !enemy.wind)released=0;
       winding=enemy.wind>0;
       if(winding)sample('warn',1-enemy.wind/enemy.delay);
       else if(enemy.leap>=0)sample('release',enemy.leap);

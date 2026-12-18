@@ -1,4 +1,4 @@
-import { heroes } from './trial.js';
+import { hasteDuration, heroes } from './trial.js';
 import { validName, PAGE_SIZE } from './weekly.js';
 import { parseSeed } from './dungeon.js';
 import { crest, icon, clock, esc, modes } from './uiArt.js';
@@ -17,7 +17,7 @@ const keys = [
   ['Attack','F','RT'],
   ['Aim and fire','Left mouse','Right stick'],
   ['Hero skill','Q','LT'],
-  ['Dash','Space / Shift / RMB','A'],
+  ['Blink / Charge / Dash','Space / Shift / RMB','A'],
   ['Interact','E','X'],
   ['Blessing','1 / 2','LB / RB'],
   ['Map','Hold Tab','Hold Y'],
@@ -68,7 +68,7 @@ function chooseHero({mode, seed, settings}) {
         <span class="hero-copy">
           <small>${['Arcane','Melee','Ranged'][i]}</small>
           <b>${h.name}</b>
-          <span class="basic">${icon(h.model)}${h.attack}</span>
+          <span class="basic">${icon(h.model)}${h.attack} · ${h.model==='warrior'?'Shield Charge':h.dashName}</span>
           <i class="ornament"></i>
           <span class="hero-skill">${h.skill} <span>·</span> ${h.cooldown}s cooldown</span>
           <span class="explanation">${h.description}</span>
@@ -97,7 +97,7 @@ function help() {
     <table><thead><tr><th>Action</th><th>Keyboard &amp; mouse</th><th>Gamepad</th></tr></thead>
       <tbody>${keys.map(row=>'<tr>'+row.map(s=>'<td>'+s+'</td>').join('')+'</tr>').join('')}</tbody>
     </table>
-    <p>Light every seal and reach the portal. Hold Attack to target nearby enemies. Zoom with the mouse wheel or + and −. Press 0 to reset. On touch, move with the left pad and tap the actions on the right.</p>
+    <p>Light all seals and reach the portal. Hold Attack to auto-aim. If Blink stuns foes as the Mage leaves, she casts a free Nova there. The Warrior’s Charge damages and staggers. The Archer moves and fires 20% faster for ${hasteDuration}s after Dash. Zoom with +, − or the wheel. Reset with 0. On touch, move on the left and tap actions on the right.</p>
     ${button('closeHelp','Back','back','','minor')}`,'help');
 }
 function entry(seed,value) {
@@ -140,16 +140,17 @@ function raceMenu(state, paused) {
   const swap=button('changeHero',paused?'Change hero and restart':'Change hero','user');
   const retry=button('retry','Retry same map','retry');
   const homeButton=button('home','Title screen','home','','minor');
+  const penalty=t.deaths?`<p class="highlight">${t.deaths} respawn${t.deaths===1?'':'s'} · +${t.penaltyMs/1000}s</p>`:'';
   if(paused) return panel(heading,'Paused',
-    `<p>${converted?'Ranked attempt ended. Resume in practice.':'Your time is on hold.'}</p>`+
+    `<p>${converted?'Ranked attempt ended. Resume in practice.':'Your time is on hold.'}</p>`+penalty+
     button('resume','Resume','play')+retry+swap+button('help','Controls','help')+homeButton);
-  const ranked=mode==='ranked'&&t.won, ack=w?.receipt;
+  const ranked=mode==='ranked', ack=w?.receipt;
   const score=ack?`Accepted · #${esc(ack.rank)} · Provisional best ${clock(ack.bestMs)}`:busy?'Submitting run…':'Score unconfirmed';
   const next=ranked&&!ack?button('submit','Retry submission','retry'):
     mode==='practice'||mode==='ranked'?button('leaderboard','Leaderboard','cup','0'):button('random','New map','dice');
   const record=best?'New local best':bestMs?'Best '+clock(bestMs):'No best yet';
-  return panel(heading,t.won?'Portal reached':'Fallen in the court',
-    `<div class="finish-time ${t.won?'won':''}">${clock(t.ms)}</div>
+  return panel(heading,'Portal reached',
+    `<div class="finish-time">${clock(t.ms)}</div>${penalty}
     <p>Seed ${esc(t.map.seed)} &nbsp; · &nbsp; ${record}</p>${ranked?`<p class="highlight">${score}</p>`:''}`+
     retry+next+swap+homeButton,'result');
 }

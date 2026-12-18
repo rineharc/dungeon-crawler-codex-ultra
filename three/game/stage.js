@@ -174,7 +174,7 @@ function course(lib,t,catalog,light){
     const key=p.key||p.material;
     let material=cache.get(key);
     if(!material || tag){
-      material=p.key?pbr(p,lib.tex,tag):courtMaterial(p,lib.tex,focus);
+      material=p.key?pbr(p,lib.tex,tag,focus):courtMaterial(p,lib.tex,focus);
       if(!tag)cache.set(key,material);
     }
     const g=lib.geo.get(p.mesh);

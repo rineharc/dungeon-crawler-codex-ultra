@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { novaRadius } from './trial.js'
 
 const { sin, cos, PI, atan2, max, min } = Math
 const tau = 2 * PI
@@ -110,7 +111,7 @@ function novaRing(root) {
   nova.name = 'Nova'
   nova.renderOrder = 4
   root.add(nova)
-  return nova
+  return {mesh:nova, life:0}
 }
 
 // Moonbolts and the nine tumbling fragments of a dash or Nova use the
@@ -241,7 +242,7 @@ export function spellEffects(scene, trial, marker) {
   scene.add(root)
   const heroMark = compass(root,true)
   const mage = trial.hero.model === 'mage'
-  const nova = mage && novaRing(root), gems = prisms(root), fx = particles(root)
+  const novas = mage ? [novaRing(root)] : [], gems = prisms(root), fx = particles(root)
   const matrix = new THREE.Object3D(), white = new THREE.Color(1,1,1)
   const pool = Array.from({length: capacity}, () => ({ life: 0, color: new THREE.Color() }))
   const pending = []
@@ -284,15 +285,23 @@ export function spellEffects(scene, trial, marker) {
 
   // The event position predates any subsequent movement within this frame.
   function event(cue,p) {
-    if (cue==='dash' || cue==='nova' || cue==='hurt' || cue==='fall')
+    if (cue==='dash' || cue==='blink' || cue==='nova' || cue==='hurt' || cue==='fall')
       pending.push({cue,p})
   }
 
   function trigger({cue,p}) {
     const x = p.x, z = -p.y
     if (cue==='hurt' || cue==='fall') return hurt(x,z)
-    if (cue==='nova') nova.position.set(x,.15,z)
-    else dashStep = walked
+    if (cue==='nova') {
+      // A Blink burst and a manually cast Nova can coexist, even in one frame.
+      let wave=novas.find(n=>n.life<=0)
+      if (!wave) {
+        wave=novaRing(root)
+        novas.push(wave)
+      }
+      wave.mesh.position.set(x,.15,z)
+      wave.life=trial.hero.duration
+    } else dashStep = walked
     for (let i = 0; i < 9; i++) {
       const a = tau*i/9, speed = 2+i%4
       emit(gem,x,.8,z,speed*sin(a),2+i%3,-speed*cos(a),.9,.155,1,mint)
@@ -315,6 +324,7 @@ export function spellEffects(scene, trial, marker) {
     walked += Math.hypot(x-last.x,player.y-last.y)
     last = player
     for (const m of pool) if (m.life > 0) m.age += dt
+    for (const wave of novas) if (wave.life>0) wave.life-=dt
     for (const e of pending) trigger(e)
     pending.length = 0
     if (dash > 0 && walked - dashStep >= .34) {
@@ -324,17 +334,18 @@ export function spellEffects(scene, trial, marker) {
     }
     gems.count = 0
     if (mage) {
-      const left = saturate(power/trial.hero.duration)
-      nova.visible = power > 0
-      if (nova.visible) {
-        const radius = 5.5*(1-.92*left**3)
+      for (const {mesh:nova,life} of novas) {
+        nova.visible = life>0
+        if (!nova.visible) continue
+        const left = saturate(life/trial.hero.duration)
+        const radius = novaRadius*(1-.92*left**3)
         nova.scale.set(radius,1,radius)
         nova.rotation.y = -(1-left)*31*PI/180
         nova.material.opacity = saturate(left*9)
       }
       if (marker) {
         const release = sin(PI*saturate(cast/trial.hero.interval)**2)
-        const charge = sin(PI*left)
+        const charge = sin(PI*saturate(power/trial.hero.duration))
         const size = 1+.055*sin(4.1*time)+.245*release+.65*charge
         fx.draw(glow,marker.x,marker.y,marker.z,.68*size,0,1,ice,.9+.08*sin(11.1*time))
       }

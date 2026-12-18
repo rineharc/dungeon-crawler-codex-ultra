@@ -11,11 +11,11 @@ const tutorial=read('shared/tutorial.json');
 const up={x:0,y:1}, left={x:-1,y:0}, right={x:1,y:0};
 
 // Keep the real seed-42 walls, gates and AI. The quay has a clear 12-unit lane.
-function duel(model,{hz=60,hero='mage',weekly=false,ranged=false}={}) {
-  const t=new Trial(catalog,model?map:tutorial,hero,weekly);
+function duel(model,{hz=60,hero='mage',weekly=false,ranged=false,course=model?map:tutorial}={}) {
+  const t=new Trial(catalog,course,hero,weekly);
   const enemy=t.foes.find(e=>e.model===model && (model || e.ranged===ranged));
   t.foes=[enemy];
-  enemy.pos={x:model?6:0,y:0};
+  enemy.pos={x:course===map?6:0,y:0};
   t.player={x:enemy.pos.x,y:t.advanced||enemy.ranged?-4:-1.6};
   assert.ok(t.clear(t.player) && t.visible(t.player,enemy.pos));
   let frame=0;
@@ -155,6 +155,108 @@ for (let id=1;id<=10;id++) {
   });
 }
 
+test('guardians intercept a straight run but commit to the first warning',()=>{
+  for (const hz of [30,60,120]) {
+    for (const id of [0,1,2,4,6,7,8,10]) {
+      for (const juke of [false,true]) {
+        const {t,enemy,step}=duel(id,{hz,course:map,ranged:true});
+        enemy.pos={x:10,y:-1};
+        t.player={x:6,y:-5};
+        step(1,{move:up});
+        assert.ok(enemy.wind>0);
+        const mark=t.hazards[0];
+        const target=mark && {...mark.pos}, dir={...(mark?.dir ?? enemy.facing)};
+        const move=juke?{x:0,y:-1}:up;
+        step(Math.floor(hz*.25)-1,{move:up});
+        step(Math.floor(hz*.25),{move});
+        assert.deepEqual(mark?.pos,target);
+        assert.deepEqual(mark?.dir ?? enemy.facing,dir);
+        assert.equal(t.hp,6);
+        step(Math.ceil(hz*1.3),{move});
+        assert.equal(t.hp,juke?6:5,enemy.name+' at '+hz+' Hz, juke='+juke);
+      }
+    }
+  }
+});
+
+test('a pounce beats held fire, but every hero can sidestep without spending a dash',()=>{
+  for (const hero of heroes) {
+    for (const dodge of [false,true]) {
+      const {t,enemy,step}=duel(1,{hero});
+      step(15,{fire:true});
+      assert.ok(enemy.wind>0);
+      step(27,{fire:true,move:dodge?left:undefined});
+      step(30,{fire:true});
+      assert.equal(t.hp,dodge?6:5,hero.name);
+      assert.equal(t.recharge,0);
+    }
+  }
+});
+
+test('Shield Charge interrupts guardian warnings and active beams, but leaves released venom in play',()=>{
+  for (const [id,frames] of [[1,1],[5,1],[9,48],[4,48]]) {
+    const {t,enemy,step}=duel(id,{hero:'warrior'});
+    step(frames);
+    assert.ok(t.hazards.length && enemy.attacking);
+    if (id===9) assert.ok(enemy.shield);
+    const old=t.hazards[0];
+    t.focus=3;
+    step(1,{dash:true,move:up});
+    step(11);
+    assert.ok(enemy.stagger>0 && !enemy.wind && !enemy.shield);
+    assert.equal(enemy.hp,enemy.maxHp-2);
+    assert.equal(t.focus,0);
+    if (id===4) assert.deepEqual(t.hazards,[old]);
+    else assert.ok(!enemy.attacking && !t.hazards.length);
+    const pos=enemy.pos;
+    step(19);
+    assert.ok(enemy.stagger>0 && !enemy.wind && enemy.pos===pos);
+    step(15);
+    assert.equal(enemy.stagger,0);
+  }
+});
+
+test('Blink interrupts Pounce and Reflect before escaping, with normal Nova crits and persistent venom',()=>{
+  for (const [id,frames] of [[1,1],[9,48],[4,48]]) {
+    const {t,enemy,step}=duel(id);
+    t.player={x:6,y:-3};
+    step(frames);
+    const hazard=t.hazards[0];
+    assert.ok(hazard && enemy.attacking);
+    if (id===9) assert.ok(enemy.shield);
+    t.focus=3;
+    step(1,{dash:true,move:{x:0,y:-1}});
+    assert.ok(enemy.stagger>0 && !enemy.wind && !enemy.shield);
+    assert.equal(enemy.hp,enemy.maxHp-3);
+    assert.equal(t.focus,0);
+    assert.equal(t.skillRecharge,0);
+    assert.deepEqual(t.hazards,id===4?[hazard]:[]);
+  }
+});
+
+test('fatal strikes, roots, bolts and reflected shots credit the right guardian on respawn',()=>{
+  for (const id of [0,1,7,9]) {
+    const {t,enemy,step}=duel(id,{course:map,ranged:true});
+    t.hp=1;
+    if (id===9) {
+      // Block the beam, then let a reflected Moonbolt land after the ward.
+      t.ward=1.25;
+      step(78);
+      assert.ok(enemy.shield && t.hazards[0].spent && !t.ward);
+      step(1,{fire:true});
+      step(10);
+      assert.equal(t.shots[0].reflectedBy,enemy);
+    }
+    step(110);
+    assert.equal(t.deaths,1);
+    assert.equal(t.hp,t.maxHealth);
+    assert.equal(t.rooted,0);
+    assert.ok(!t.ended && t.ward>0);
+    assert.equal(t.defeatedBy,enemy);
+    assert.equal(new Trial(catalog,map).defeatedBy,null);
+  }
+});
+
 test('pillars and unopened gates stop attacks and block sight',()=>{
   for (const id of [3,4,7,10]) {
     const {t,enemy,step}=duel(id);
@@ -187,17 +289,19 @@ test('walking advances the gait by actual ground travel but pounces do not',()=>
   const {t,enemy,step}=duel(1);
   enemy.pos={x:6,y:4};
   t.player={x:6,y:-5};
+  const start=enemy.pos;
   step(5);
-  assert.ok(Math.abs(enemy.walked-5*3.7/60)<1e-6);
+  assert.ok(enemy.walked>0 && Math.abs(enemy.walked-(start.y-enemy.pos.y))<1e-6);
   assert.ok(enemy.heading.x===0 && Math.abs(enemy.heading.y+1)<1e-6);
-  step(60);
+  step(15);
   assert.ok(enemy.attacking);
   const length=enemy.walked;
-  step(60);
+  step(50);
+  assert.ok(!enemy.attacking);
   assert.equal(enemy.walked,length);
 });
 
-test('Dryad root immobilizes movement until dash, with no root through a ward',()=>{
+test('Dryad root immobilizes movement until Blink, with no root through a ward',()=>{
   for (const protectedHero of [true,false]) {
     const {t,step}=duel(7);
     if (protectedHero) t.ward=3;
@@ -207,7 +311,7 @@ test('Dryad root immobilizes movement until dash, with no root through a ward',(
     assert.equal(t.rooted>0,!protectedHero);
     assert.equal(t.player.x===start.x,!protectedHero);
     step(1,{dash:true,move:left});
-    assert.ok(!t.rooted && t.player.x<start.x && t.dash>0);
+    assert.ok(!t.rooted && t.player.x<start.x && t.blink>0 && !t.dash);
   }
 });
 
@@ -226,11 +330,14 @@ test('Prism shield reflects projectiles and Nova bypasses it',()=>{
 test('leaving a pool and interrupting its caster both avoid damage',()=>{
   for (const kill of [false,true]) {
     const {t,enemy,step}=duel(4);
-    step();
+    // Only two Moonbolts can land during the 0.76 s warning. Save a
+    // critical hit for Nova to finish the Serpent before the pool forms.
+    if (kill) t.focus=3;
+    step(1,{fire:kill,skill:kill});
     const h=t.hazards[0], target=h.pos;
     if (kill) {
-      step(1,{skill:true,fire:true});
-      step(30,{fire:true});
+      step(44,{fire:true});
+      assert.ok(h.age<0,'A well-timed Nova and bolts interrupt the windup');
       assert.ok(!enemy.hp && !t.hazards.length && !enemy.wind);
     } else {
       step(60,{move:left});

@@ -11,6 +11,10 @@ export const offset = (a, b, k = 1) => ({ x: a.x + b.x*k, y: a.y + b.y*k });
 export const diff = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
 export const lerp = (a, b, k) => ({ x: a.x + (b.x-a.x)*k, y: a.y + (b.y-a.y)*k });
 export const clamp = (n, max = 1) => Math.max(0, Math.min(n, max));
+export function closestOnSegment(p, a, b) {
+  const path=diff(b,a), lengthSq=sq(path);
+  return lengthSq ? offset(a,path,clamp(dot(diff(p,a),path)/lengthSq)) : a;
+}
 export function unit(v) {
   const length = Math.sqrt(sq(v));
   return length > 1e-5 ? scale(v, 1/length) : zero;

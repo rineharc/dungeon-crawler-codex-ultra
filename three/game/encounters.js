@@ -1,10 +1,8 @@
-import { cell, offset, roomAt, sq } from './course.js';
+import { cell, closestOnSegment, lerp, offset, roomAt, sq } from './course.js';
 import { Foe } from './guardians.js';
 
 const meleeModels = [1,2,3,5,6,0];
 const rangedModels = [4,7,8,9,0];
-const delays = [0,.72,.88,.95,.86,.68,.91,1.06,.94,.82,.8];
-const health = [0,4,3,5,4,3,4,4,4,4,5];
 
 // Preserve the marker order and place Chronos at the last available melee
 // spawn on the main path. Weekly maps get the same models with classic rules.
@@ -26,12 +24,6 @@ export function populate(t, weekly) {
   }
   if (keeper) keeper.model=10;
   if (!t.advanced) return;
-  for (const foe of t.foes) {
-    if (!foe.model) continue;
-    foe.delay=delays[foe.model];
-    foe.hp=foe.maxHp=health[foe.model];
-  }
-
   // Objects are part of offline play only. Do not add markers to the map or
   // change its canonical hash, gate indices or weekly objective split stream.
   function fits(p) {
@@ -52,12 +44,92 @@ export function populate(t, weekly) {
       break;
     }
   }
+  addPacks(t);
+  for (const foe of t.foes) {
+    foe.delay=foe.profile.delay;
+    foe.hp=foe.maxHp=foe.profile.hp;
+  }
+}
+
+// Start on the east side and walk around a square of floor tiles.
+// The wider rings cover cramped corners beside a chest or the starting room.
+function ring(r) {
+  const offsets=[];
+  for (let y=0;y<r;y++) offsets.push({x:r,y});
+  for (let x=r;x>-r;x--) offsets.push({x,y:r});
+  for (let y=r;y>-r;y--) offsets.push({x:-r,y});
+  for (let x=-r;x<r;x++) offsets.push({x,y:-r});
+  for (let y=-r;y<0;y++) offsets.push({x:r,y});
+  return offsets;
+}
+const rings=[2,3,4].map(ring);
+const coveringRange=16;
+
+function flank(t,leader,center,occupied,side,door) {
+  for (const ring of rings) {
+    let best, nearest=Infinity;
+    for (let n=0;n<ring.length;n++) {
+      const i=(Math.floor(side*ring.length)+n)%ring.length;
+      const pos=offset(leader.pos,ring[i],2);
+      if (Math.abs(pos.x-center.x)>8 || Math.abs(pos.y-center.y)>8 ||
+          !t.clear(pos) || sq(pos,t.player)<=coveringRange**2 || occupied.some(q=>sq(pos,q)<16) ||
+          !t.visible(leader.pos,pos)) continue;
+      const spot={pos,side:i/ring.length};
+      if (!door) return spot;
+      // Cover the approach from the nearest clear firing angle. Some entrances
+      // turn a corner, so keep a safe fallback beside the leader.
+      best??=spot;
+      const d=sq(pos,door);
+      if (d<nearest && t.visible(pos,door)) {
+        best=spot;
+        nearest=d;
+      }
+    }
+    if (best) return best;
+  }
+}
+
+function addPacks(t) {
+  const {seed,rooms,joins}=t.map;
+  const occupied=[...t.points,...t.objects.map(o=>o.pos)];
+  const counts=rooms.map(()=>0);
+  const spawns=t.foes.map(leader=>{
+    const room=roomAt(t.map,leader.pos);
+    counts[room]++;
+    return {room,leader};
+  });
+  for (const [i,{room,leader}] of spawns.entries()) {
+    const solo=counts[room]===1;
+    const center=t.center(room);
+    const entry=joins.find(j=>j.b===room);
+    const door=entry && lerp(center,t.center(entry.a),15/26);
+    const pack=leader.pack={target:null};
+    let side=((seed+5*i)&15)/16;
+    for (let slot=0;slot<(solo?2:1);slot++) {
+      const ranged=slot===0 ? !leader.ranged : leader.ranged;
+      const spot=flank(t,leader,center,occupied,side,ranged && door);
+      if (!spot) break;
+      const ally=new Foe(spot.pos,ranged);
+      // A lone guardian gets a specialist of the opposite type and a
+      // Sentinel or Warden. Keep Chronos and Reflect on original spawns.
+      if (solo && slot===0) {
+        const models=ranged ? [4,7,8] : [1,2,6];
+        ally.model=models[((seed+i)>>>0)%models.length];
+        if (ranged) ally.openingRange=coveringRange;
+      }
+      ally.pack=pack;
+      ally.cool=.45*(slot+1);
+      occupied.push(spot.pos);
+      t.foes.push(ally);
+      side=spot.side+.5;
+    }
+  }
 }
 
 const hints = [
   'Open chest  /  +2 life', 'Release the spirits', 'Step on the plate', 'Trap  /  Keep clear',
-  'Turn sun obelisk', 'Dash through the barricade', 'Stop time', 'Cleanse portal',
-  'Trade dash for skill', 'Restore health'
+  'Turn sun obelisk', null, 'Stop time', 'Cleanse portal',
+  null, 'Restore health'
 ];
 
 class Encounter {
@@ -69,7 +141,9 @@ class Encounter {
     this.manual=![13,14,16].includes(id);
   }
 
-  get hint() {
+  hint(action) {
+    if (this.id===16) return action+' through the barricade';
+    if (this.id===19) return 'Trade '+action+' for skill';
     return this.warning>0 ? 'Move off the dial!' : hints[this.id-11];
   }
 }
@@ -80,23 +154,28 @@ function notify(t,message,cue='hint',p=t.player) {
   t.reward=null;
 }
 
-export function interact(t,dt,use,dashing) {
+export function interact(t,dt,use,dashFrom) {
   t.nearby=null;
+  const action=t.hero.dashName;
   for (const item of t.objects) {
     if (item.used) continue;
     const {id,pos}=item;
-    const d=sq(t.player,pos);
+    // Blink can cross a breakable barricade in one step. Traps, plates
+    // and other interactions only see the actual landing position.
+    const contact=id===16 && dashFrom ? closestOnSegment(pos,dashFrom,t.player) : t.player;
+    const d=sq(contact,pos);
     // A triggered dial runs to completion even if the player leaves the room.
     if (id===14 && item.warning>0) {
       item.warning=Math.max(0,item.warning-dt);
       if (!item.warning) {
         if (d<1.6) t.hit();
         item.used=true;
+        if (!t.hp) return;
         notify(t,'Trap spent','shatter',pos);
         continue;
       }
     }
-    if (d>5 || !t.visible(t.player,pos)) continue;
+    if (d>5 || !t.visible(contact,pos)) continue;
     t.nearby=item;
     if (item.manual && !use) continue;
     let reward;
@@ -113,7 +192,7 @@ export function interact(t,dt,use,dashing) {
       case 13:
         if (d>1) continue;
         t.recharge=t.skillRecharge=0;
-        reward='Pressure plate   /   Dash and skill ready';
+        reward='Pressure plate   /   '+action+' and skill ready';
         break;
       case 14:
         if (d<1.44 && !item.warning) {
@@ -127,9 +206,9 @@ export function interact(t,dt,use,dashing) {
         reward='Solar flare   /   Nearby foes struck';
         break;
       case 16:
-        if (!dashing || d>1.6) continue;
+        if (!dashFrom || d>1.6) continue;
         t.recharge=0;
-        reward='Barricade broken   /   Dash ready';
+        reward='Barricade broken   /   '+action+' ready';
         break;
       case 17:
         t.stasis=4;
@@ -143,11 +222,11 @@ export function interact(t,dt,use,dashing) {
         reward='Portal cleansed   /   Chamber cleared';
         break;
       case 19:
-        if (t.recharge>0) return notify(t,'Dash must be ready');
+        if (t.recharge>0) return notify(t,action+' must be ready');
         if (t.skillRecharge<=0) return notify(t,'Skill already ready');
         t.recharge=t.cooldown;
         t.skillRecharge=0;
-        reward='Merchant   /   Dash traded for skill';
+        reward='Merchant   /   '+action+' traded for skill';
         break;
       case 20:
         if (t.hp===t.maxHealth) return notify(t,'Life already full');

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { spellEffects, particles, spark, frost, star, glow } from './effects.js'
 import { clamp, offset, diff, unit, route } from './course.js'
+import { blinkRadius, chargeRadius, cleaveReach } from './trial.js'
 
 const { PI, sin, cos } = Math, tau = 2*PI
 const gold = new T.Color(0xffcf65), white = new T.Color(0xfff8de)
@@ -45,6 +46,27 @@ function slash(span) {
     arc(.86,.14,fire,span,.59,.22)
     arc(.95,.024,fire,span,.59)
     arc(1,.017,white,span,.59)
+  })
+}
+
+// A curved shield with a bright leading edge and tapering side trails.
+// Its local forward axis follows the charge even when Cleave aims behind it.
+function chargeShield() {
+  return shape((line,arc,quad)=>{
+    const span=PI*.88
+    for (let i=0;i<32;i++) {
+      const a=span*(i/32-.5), b=span*((i+1)/32-.5)
+      const rim=(angle,h)=>point(angle,.98,.28+h*(.55+.76*cos(angle)))
+      quad(rim(a,0),rim(b,0),rim(b,1),rim(a,1),fire,.13,.44)
+      quad(rim(a,.94),rim(b,.94),rim(b,1),rim(a,1),gold,.96)
+      quad(rim(a,.99),rim(b,.99),rim(b,1.02),rim(a,1.02),white,1)
+    }
+    for (const side of [-1,1]) {
+      for (const h of [.35,.73]) {
+        const x=side*.96
+        quad([x,h,-.2],[x,h+.09,-.2],[x,h+.04,1.75],[x,h,1.75],gold,.96,0)
+      }
+    }
   })
 }
 
@@ -95,6 +117,24 @@ export function heroFx(scene,t,hero) {
   const cleave=warrior && batch('Cleave',slash(160*PI/180))
   const prism=warrior && batch('Prism cleave',slash(tau))
   const aegis=warrior && batch('Aegis',crown(gold))
+  const charge=warrior && batch('Shield Charge',chargeShield())
+  const blink=mage && batch('Blink',shape((line,arc)=>{
+    arc(1,.012,ice)
+    arc(.94,.052,ice,tau,0,.16)
+    for(let i=0;i<16;i++) {
+      const a=i*tau/16
+      line(a,i%2 ? .84 : .67,.99,0,.035,ice,.1,0,.04,1)
+      line(a,.99,1.04,.035,0,white,1,.04,.21)
+    }
+  }))
+  const haste=archer && batch('Haste',shape((line,arc,quad)=>{
+    for(const side of [-1,1]) {
+      for(const h of [.22,.47]) {
+        const x=side*(.34+h*.24)
+        quad([x,h,0],[x,h+.06,0],[x*1.5,h+.25,1.9-h],[x*1.5,h+.22,1.9-h],leaf,.95,0)
+      }
+    }
+  }))
   const ward=batch('Ward',crown(ice))
   const bind=batch('Bindings',shape((line,arc)=>{
     arc(.54,.034,white,tau,.34)
@@ -120,9 +160,14 @@ export function heroFx(scene,t,hero) {
   const pulse=batch('Gate pulse',new T.OctahedronGeometry(1),12)
 
   let swing=cleave, path=[], pathAge=0, clock=0
-  let origin=t.player, angle=yaw(t.facing)
+  let origin=t.player, angle=yaw(t.facing), blinkAt, flash=0
   function event(cue,p) {
     spells.event(cue,p)
+    if (cue==='blink') {
+      blinkAt=p
+      flash=.35
+      burst(t.player,1,t.dashVector,ice,1.35)
+    }
     if (cue==='cleave'||cue==='volley') {
       origin=p
       angle=yaw(t.facing)
@@ -224,10 +269,18 @@ export function heroFx(scene,t,hero) {
     projectiles()
     spells.update(time,dt)
 
+    if (flash>0) {
+      const k=flash/.35, r=blinkRadius*(1-.85*k**3)
+      blink(blinkAt.x,.12,-blinkAt.y,k*.25,r,1,r)
+      flash-=dt
+    }
+    if (archer && t.haste>0 && (t.velocity.x || t.velocity.y))
+      haste(x,0,z,yaw(t.velocity),1,1,(.95+.14*sin(time*17))*smooth(t.haste*5))
     if(warrior) {
+      if (t.dash>0) charge(x,0,z,yaw(t.dashVector),chargeRadius,1,chargeRadius)
       const k=1-t.cast/t.hero.interval
       if (k<.58) {
-        const radius=3.4*(.61+.39*sin(k*2.7))
+        const radius=cleaveReach*(.61+.39*sin(k*2.7))
         swing(origin.x,.43,-origin.y,angle,radius,1,radius)
       }
       if (t.power>0) aegis(x,.18,z,time*1.36,(.98+.045*sin(time*10))*smooth(t.power*6))
