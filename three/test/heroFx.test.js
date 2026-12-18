@@ -59,6 +59,25 @@ test('Cleave remembers the start position and Prism state, Aegis follows the pla
   assert(!get('Aegis').visible);
 });
 
+test('the charge shield follows dash direction while the longer Cleave follows aim',()=>{
+  const {t,update,get}=setup('warrior');
+  const shield=get('Shield Charge');
+  assert.ok(!shield.visible);
+  t.stepFrame(.01,10,{dash:true,move:{x:0,y:1},aim:{x:0,y:-1},fire:true});
+  t.stepFrame(.14,150,{aim:{x:0,y:-1}});
+  update(.15);
+  assert.ok(shield.visible && get('Cleave').visible);
+  const matrix=shield.instanceMatrix.array;
+  assert.equal(matrix[14],Math.fround(-t.player.y));
+  assert.equal(matrix[10],1.25);
+  assert.ok(get('Cleave').instanceMatrix.array[10]<-3.4);
+  t.stepFrame(.13,280);
+  update(.13);
+  assert.ok(!shield.visible);
+  assert.ok(Math.abs(get('Cleave').instanceMatrix.array[10]+4.1)<.01);
+  assert.equal(setup('mage').get('Shield Charge'),undefined);
+});
+
 test('Volley fans seven arrows out of the bow, then tracks the simulated projectile locations', () => {
   const {t,update,get,marker}=setup('archer');
   t.stepFrame(.02,20,{skill:true,aim:{x:0,y:1}});
@@ -78,7 +97,48 @@ test('Volley fans seven arrows out of the bow, then tracks the simulated project
   }
 });
 
-test('Nova and dash emit splinters, stasis freezes hostile shots and suppresses slow', () => {
+test('Blink marks the departure and its free Nova can overlap a later manual cast',()=>{
+  const {t,update,get}=setup('mage',tutorial(catalog));
+  const move={x:0,y:1};
+  const departure=t.player;
+  t.foes[0].pos={x:departure.x,y:departure.y-1};
+  t.stepFrame(.01,10,{dash:true,move});
+  const arrival=t.player;
+  update(.01);
+  const ring=get('Blink');
+  assert.ok(ring.visible && arrival.y>departure.y);
+  assert.equal(ring.instanceMatrix.array[14],Math.fround(-departure.y));
+  assert.ok(get('Nova').visible && !t.power && !t.skillRecharge);
+  t.stepFrame(.08,90,{skill:true});
+  update(.08);
+  const waves=get('Nova').parent.children.filter(m=>m.name==='Nova');
+  assert.deepEqual(waves.map(w=>w.position.z),[-departure.y,-arrival.y]);
+  assert.ok(waves.every(w=>w.visible) && t.skillRecharge>5);
+  update(.3);
+  update(.01);
+  assert.ok(!ring.visible);
+  update(.14);
+  assert.ok(!waves[0].visible && waves[1].visible);
+  update(.1);
+  assert.ok(!waves[1].visible);
+});
+
+test('Haste trails follow the Archer only while moving after a dash',()=>{
+  const {t,update,get}=setup('archer',tutorial(catalog));
+  const move={x:0,y:1};
+  t.stepFrame(.1,100,{dash:true,move});
+  update(.1);
+  const trail=get('Haste');
+  assert.ok(!trail.visible);
+  t.stepFrame(.14,240,{move});
+  update(.14);
+  assert.ok(trail.visible && trail.instanceMatrix.array[14]===Math.fround(-t.player.y));
+  t.stepFrame(.01,250);
+  update(.01);
+  assert.ok(t.haste>0 && !trail.visible);
+});
+
+test('Nova and Blink emit splinters, stasis freezes hostile shots and suppresses slow', () => {
   const {t,update,get}=setup('mage');
   t.stepFrame(.01,10,{fire:true,skill:true,dash:true});
   update(.01);

@@ -20,7 +20,8 @@ func TestMonday(t *testing.T) {
 	}
 }
 
-func TestProof(t *testing.T) {
+func proofMap(t *testing.T) Map {
+	t.Helper()
 	m := Map{Schema: Schema, Generator: Generator, Content: Content, Rules: Rules,
 		Rooms:   []Room{{X: 0}, {X: 1}, {X: 2}, {X: 3}, {X: 4}},
 		Joins:   []Join{{0, 1}, {1, 2}, {2, 3}, {3, 4}},
@@ -30,6 +31,11 @@ func TestProof(t *testing.T) {
 	if err := m.Validate(); err != nil {
 		t.Fatal(err)
 	}
+	return m
+}
+
+func TestProof(t *testing.T) {
+	m := proofMap(t)
 	good := func() Finish {
 		return Finish{40000, []Event{{"switch", "1", 10000}, {"switch", "2", 20000}, {"switch", "3", 30000}, {"exit", "exit", 40000}}}
 	}
@@ -76,6 +82,70 @@ func TestProof(t *testing.T) {
 	m.Gates[0].Switches = []int{99}
 	if m.Validate() == nil {
 		t.Fatal("bad switch index accepted")
+	}
+}
+
+func TestRespawnProof(t *testing.T) {
+	m := proofMap(t)
+	good := func() Finish {
+		// Both gates open in the same frame as a death. Each next target
+		// is 13 units from its gate, just inside the 100 ms travel bound.
+		return Finish{35100, []Event{
+			{"respawn", "start", 10000},
+			{"switch", "1", 15000}, {"respawn", "0", 20000},
+			{"switch", "2", 20100},
+			{"switch", "3", 30000}, {"respawn", "1", 35000},
+			{"exit", "exit", 35100},
+		}}
+	}
+	wall := 22 * time.Second
+	if err := m.Verify(good(), wall); err != nil {
+		t.Fatal(err)
+	}
+	for name, mutate := range map[string]func([]Event){
+		"locked":        func(e []Event) { e[0].ID = "0" },
+		"partial twin":  func(e []Event) { e[2] = e[3]; e[3] = Event{"respawn", "1", 26000} },
+		"unknown":       func(e []Event) { e[5].ID = "2" },
+		"noncanonical":  func(e []Event) { e[5].ID = "01" },
+		"negative":      func(e []Event) { e[5].ID = "-1" },
+		"too soon":      func(e []Event) { e[0].At = 8999 },
+		"too frequent":  func(e []Event) { e[1].At = 12000; e[2].At = 18999 },
+		"short penalty": func(e []Event) { e[2].At-- },
+		"free movement": func(e []Event) { e[3].At = 20001 },
+		"wrong origin":  func(e []Event) { e[2].ID = "start" },
+		"missing exit":  func(e []Event) { e[6] = Event{"respawn", "1", 35100} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := good()
+			mutate(f.Events)
+			if m.Verify(f, wall) == nil {
+				t.Fatal("invalid respawn proof accepted")
+			}
+		})
+	}
+	for _, elapsed := range []time.Duration{19 * time.Second, 41 * time.Second} {
+		if m.Verify(good(), elapsed) == nil {
+			t.Fatal("implausible unpenalized duration accepted")
+		}
+	}
+	// Only active play counts against the 30 minute limit.
+	f := good()
+	f.Elapsed = Lifetime.Milliseconds() + 14000
+	f.Events[6].At = f.Elapsed
+	if err := m.Verify(f, Lifetime); err != nil {
+		t.Fatal(err)
+	}
+	f.Elapsed += 2000
+	f.Events[6].At = f.Elapsed
+	if m.Verify(f, Lifetime+time.Second) == nil {
+		t.Fatal("overtime accepted")
+	}
+	// Extra events cannot stand in for switches, even on an open route.
+	m.Gates[1].Switches = []int{3}
+	f = good()
+	f.Events = append(f.Events[:3], f.Events[4:]...)
+	if m.Verify(f, wall) == nil {
+		t.Fatal("missing switch accepted")
 	}
 }
 

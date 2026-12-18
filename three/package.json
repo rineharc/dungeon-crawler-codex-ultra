@@ -6,6 +6,8 @@
     "build": "node game/build.mjs",
     "build:client": "node game/build.mjs --client-only",
     "start": "node game/serve.mjs",
+    "balance": "node test/balance.mjs",
+    "balance:mage": "node test/mage.mjs",
     "test": "node --test test/*.test.js ../generator/*.test.mjs"
   },
   "dependencies": { "three": "0.180.0" },

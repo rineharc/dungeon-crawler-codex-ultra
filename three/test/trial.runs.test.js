@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generate, tutorial } from '../game/dungeon.js';
 import { cell, heroes, route, Trial } from '../game/trial.js';
+import { carefulPilot, distance } from './pilot.js';
 
 const catalog=JSON.parse(readFileSync(new URL('../../shared/catalog.json',import.meta.url)));
-const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const marker=(t,kind)=>t.map.markers.findIndex(m=>m.kind===kind);
 const point=(t,kind)=>t.point(marker(t,kind));
 const delta=(a,b)=>({x:a.x-b.x,y:a.y-b.y});
@@ -16,7 +16,7 @@ test('cell coordinates round positive and negative boundaries toward even tiles'
   assert.deepEqual(cell({x:5,y:-5}),{x:2,y:-2});
 });
 
-test('First Light, guarded shortcut, retry and defeat',()=>{
+test('First Light, guarded shortcut, retry and respawn',()=>{
   const map=tutorial(catalog);
   const t=new Trial(catalog,map);
   const start=t.player, exit=point(t,'exit');
@@ -59,10 +59,15 @@ test('First Light, guarded shortcut, retry and defeat',()=>{
   assert.deepEqual(retry.player,start);
   assert.ok(!retry.upgraded && !retry.open(0) && !retry.ms && !retry.ended);
   retry.player=retry.foes.find(e=>!e.ranged).pos;
-  for (let n=1;n<1500 && !retry.ended;n++) retry.step(1/60,n*1000/60);
-  assert.ok(retry.hp===0 && retry.ended && !retry.won);
-  assert.equal(retry.events.length,0);
-  assert.equal(new Trial(catalog,map).hp,6);
+  for (let n=1;n<1500 && !retry.deaths;n++) retry.step(1/60,n*1000/60);
+  assert.ok(retry.hp===6 && !retry.ended && !retry.won);
+  assert.deepEqual(retry.player,start);
+  assert.deepEqual(retry.events,[{kind:'respawn',id:'start',atMs:retry.elapsedMs+5000}]);
+  const fresh=new Trial(catalog,map);
+  assert.equal(fresh.hp,6);
+  assert.equal(fresh.deaths,0);
+  assert.equal(fresh.ms,0);
+  assert.equal(fresh.lastRespawn,null);
 });
 
 test('solid seals stop dashes straight on, diagonally and at the edges',()=>{
@@ -86,31 +91,14 @@ test('solid seals stop dashes straight on, diagonally and at the edges',()=>{
   }
 });
 
-// Use real input, enemies and cooldowns. No
-// teleportation, health refills or overrides of simulation state are needed.
+// Use real inputs, enemies, cooldowns and single-use healing fountains.
 function race(t,reverse,hz) {
-  let tick=0;
+  const go=carefulPilot(t,reverse,hz);
   const cues=new Set();
   t.effect=cue=>cues.add(cue);
   function travel(target) {
-    const path=route(t,t.player,target);
-    assert.ok(path,'Objective is reachable');
-    for (let i=0; i<path.length && !t.ended; i++) {
-      // Collapse a straight corridor into one waypoint so we can dash.
-      while (i>0 && i+1<path.length &&
-             path[i-1].x+path[i+1].x===2*path[i].x && path[i-1].y+path[i+1].y===2*path[i].y) i++;
-      while (!t.ended && distance(t.player,path[i])>.12) {
-        const d=distance(path[i],t.player), v=delta(path[i],t.player);
-        t.step(1/hz,++tick*1000/hz,{
-          move:{x:v.x/d,y:v.y/d},fire:true,use:true,dash:d>5.1,
-          skill:!t.skillRecharge && t.foes.some(e=>e.hp>0 && distance(e.pos,t.player)<5)
-        });
-        assert.ok(t.clear(t.player),'Movement crossed a wall');
-        assert.ok(tick<600*hz,'Timed out');
-        if (t.offer>=0) t.choose(!reverse);
-      }
-    }
-    assert.ok(t.hp>0,'Hero died after '+tick+' ticks');
+    go(target);
+    assert.equal(t.deaths,0,'Hero died after '+t.ms+' ms');
   }
   travel(point(t,'upgrade'));
   assert.ok(reverse ? t.pierce : t.swift);
@@ -129,7 +117,7 @@ function race(t,reverse,hz) {
   assert.equal(t.events.at(-1).atMs,t.ms);
   assert.deepEqual(t.events.map(e=>[e.kind,e.id]),[...expected,['exit','exit']]);
   assert.ok(t.events.every((event,i)=>Number.isInteger(event.atMs) && event.atMs>(i?t.events[i-1].atMs:0)));
-  assert.ok(cues.has('warning') && cues.has('shatter') && cues.has('dash'));
+  assert.ok(cues.has('warning') && cues.has('shatter') && cues.has(t.hero.model==='mage'?'blink':'dash'));
 }
 
 for (const seed of [0,42,-756]) {

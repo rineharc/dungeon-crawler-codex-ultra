@@ -47,7 +47,7 @@ The [Sentinel](concepts/sentinel/README.md) uses Tripo’s idle, walk and boxing
 
 ## Music and effects
 
-[compose.py](../tools/audio/compose.py) synthesizes the score *Airs above the Viaduct* and sixteen event sounds, including cues for Nova, Cleave, Aegis, Quickshot and Volley. The score is a continuous 32-bar loop in D Dorian, 4/4 at 120 BPM. Plucked strings establish the route rhythm, a reed carries two contrasting phrases, and percussion drops away before the return. Notes and stereo reflections wrap across the loop seam.
+[compose.py](../tools/audio/compose.py) synthesizes the score *Airs above the Viaduct* and seventeen event sounds. [Blink](../three/assets/Audio/blink.wav) rises through three octaves into a glassy D and A. If it stuns an enemy, the chime plays over Nova's lower tones. The score is a continuous 32-bar loop in D Dorian, 4/4 at 120 BPM. Plucked strings establish the route rhythm, a reed carries two contrasting phrases, and percussion drops away before the return. Notes and stereo reflections wrap across the loop seam.
 
 Run from the repository root with Python 3.10+ and NumPy. The first command verifies the shipped files in memory. The second regenerates them after editing the score.
 

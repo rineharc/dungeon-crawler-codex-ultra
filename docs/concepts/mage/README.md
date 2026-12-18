@@ -2,7 +2,11 @@
 
 ![The Mage casting Moonbolt in the court](../../gallery/sunfall/three-game.jpg)
 
-Choose **First Light → Mage**. Use **WASD** to run, hold **C** to walk and press **Space** to dash. Hold **F** for Moonbolt or aim with the left mouse button. Press **Q** for Nova. Try casting while moving to see the stride continue through the spell.
+Choose **First Light → Mage**. Use **WASD** to run, hold **C** to walk and press **Space** to [Blink](../../gallery/sunfall/blink.jpg). Hold **F** for Moonbolt or aim with the left mouse button. Press **Q** for Nova.
+
+Blink teleports you up to 4.75 units. The blue ring stays where you started. It stuns visible enemies within 3.5 units for half a second and can interrupt Pounce and Reflect.
+
+Stun at least one enemy to trigger one free Nova at that spot. It damages visible enemies and clears hostile shots within 5.5 units, just like a manual Nova. It works while **Q** is recharging and leaves that cooldown untouched. Listen for the [Blink chime](../../../three/assets/Audio/blink.wav) and the deeper Nova sound when you catch a foe.
 
 ## Reference and model
 
@@ -27,4 +31,4 @@ Tripo Studio retargeted the four [source tracks](../../../tools/mage/source/) to
 | `run` | 1.300 s | Two strides over 6.38 m including the closing frame |
 | `cast_a_spell` | 5.367 s | Moonbolt uses the forward thrust. Nova uses a longer sweep. |
 
-The Mage rests in a staggered stance. Each stride follows the distance traveled. The cast blends with movement while the crescent staff, moonstone and constellation mantle follow the character. The [gameplay poses](../../../three/library/mage.bin.gz) include Moonbolt’s 0.265-second attack and Nova’s 0.52-second cast.
+The Mage rests in a staggered stance. Each stride follows the distance traveled. The cast blends with movement while the crescent staff, moonstone and constellation mantle follow the character. The game plays the [combat poses](../../../three/library/mage.bin.gz) over 0.5 seconds for Moonbolt and 0.52 seconds for Nova.

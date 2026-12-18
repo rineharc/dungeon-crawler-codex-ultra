@@ -142,14 +142,14 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-
 #ui .setting .glyph:last-child { width: .72em }
 #ui .setting.selected em { color: var(--vellum) }
 #ui .panel .pair { margin-top: .3em }
-#ui .panel.help { width: min(40em,94vw) }
+#ui .panel.help { width: min(46em,94vw) }
+#ui .help :is(td,th) { padding-block: .27em }
 #ui table { width: 100%; border-collapse: collapse; text-align: left }
 #ui td, #ui th { padding: .38em .3em; font-weight: 400; border-bottom: 1px solid #fff2 }
 #ui td { color: var(--sub); overflow-wrap: anywhere }
 #ui th, #ui td:first-child { color: var(--gold) }
 #ui .scores td:last-child { text-align: right; color: var(--aqua); white-space: nowrap }
-#ui .finish-time { font-size: 3em; color: var(--gold); line-height: 1.1 }
-#ui .finish-time.won { color: var(--aqua) }
+#ui .finish-time { font-size: 3em; color: var(--aqua); line-height: 1.1 }
 #ui .entry input {
   width: 100%; color: var(--aqua); background: #0e2126; letter-spacing: .04em;
   border: 1px solid #456367; border-radius: .22em; font-size: 1.42em; padding: .41em; text-align: center;
@@ -242,6 +242,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-
 #hud #buffs:not(:empty) { position: absolute; top: calc(100% + .5em); left: 0; width: max-content; max-width: 100%; padding: .5em .7em; background: var(--slate); border-radius: .25em; color: #e4cbff }
 #hud .timer, #hud .lesson, #hud #count { left: 50%; transform: translateX(-50%); text-align: center; padding: .5em 1.2em; min-width: 13.3em }
 #hud .timer .overline { font-size: .77em }
+#hud .timer #respawn { color: #ffb58a }
 #hud .timer b { font-size: 1.76em; line-height: 1.12; letter-spacing: .02em }
 #hud .practice { position: absolute; left: 50%; top: 112%; transform: translateX(-50%); width: max-content; background: var(--slate); font-size: .85em; padding: .45em .75em; border-radius: .2em }
 #hud .progress { display: flex; right: var(--safe-right); align-items: center; padding: .43em; gap: .35em }
@@ -359,7 +360,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-
   #ui .panel .choice { min-height: 2.45em }
   #ui .panel h1 { font-size: 2.15em }
   #ui .panel td, #ui .panel th { padding: .15em .36em }
-  #ui .panel.help { width: min(55em, 95vw); font-size: .86em }
+  #ui .panel.help { width: min(55em, 95vw); padding-block: 1em; font-size: .86em }
+  #ui .result :is(header,p) { margin-block: 0 }
   #ui .selector section { width: min(62em,96vw) }
   #ui .selector h1 { font-size: 2.15em; margin: .08em 0 .39em }
   #ui .selector footer { padding-top: .78em }
@@ -419,7 +421,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-
   #ui .selector footer p { font-size: .9em }
   #hud { font-size: clamp(10.5px,2.54vw,16px) }
   #hud .timer { min-width: 11em; padding: .46em .72em; left: auto; transform: none; right: var(--safe-right) }
-  #hud .timer .overline { display: none }
+  #hud .timer #mode { display: none }
+  #hud .timer:has(#respawn:not([hidden])) { padding-block: .24em }
   #hud .timer b { font-size: 1.42em }
   #hud .progress { top: calc(3.35em + var(--safe-top)) }
   #hud .minimap { top: calc(7.35em + var(--safe-top)); width: 8.6em; height: 8.6em }

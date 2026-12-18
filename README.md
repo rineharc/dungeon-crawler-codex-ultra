@@ -2,7 +2,7 @@
 
 A single-player dungeon time trial built with Three.js. Choose a Mage, Warrior or Archer, learn the ruins, race a seed offline or take on the same weekly course as other players.
 
-![Mage dodging the Sunfang Lion in the Three.js game on seed 42](docs/gallery/sunfall/three-game.jpg)
+![The Mage facing a Lion, Serpent and Sentinel on seed 42](docs/gallery/sunfall/guardian-pack.jpg)
 
 ## Play
 
@@ -22,21 +22,29 @@ Choose **First Light**, then [pick your hero](docs/gallery/sunfall/heroes.jpg). 
 
 **Random run** creates a new multi-room course. **Enter seed** takes a signed 32-bit integer. The [map](docs/gallery/sunfall/map.jpg) shows both Twin seals. Light them in either order. A longer side path can supply a heal.
 
-**Enter seed → 42** to see all ten new guardians, the ten usable objects and all 24 new scenery models. From the landing, go around the central wall and take the west passage to find the [Sunfang Lion and treasure chest](docs/gallery/sunfall/three-game.jpg). Chronos guards the exit on this seed.
+**Each death adds five seconds to your time.** You immediately return to the nearest open gate or the starting point, whichever is closer in a straight line. The Twin gate needs both seals. You return at full health with two seconds of protection. Seals, blessings, enemy damage, defeated enemies and spent items carry over. Pause or finish the run to see the total penalty. Retry starts a fresh run.
+
+**Enter seed → 42** to see all ten new guardians, the ten usable objects and all 24 new scenery models. From the landing, go around the central wall and take the west passage. A [Sunfang Lion, Celestial Serpent and Sentinel](docs/gallery/sunfall/guardian-pack.jpg) guard the chest. Watch for venom behind you as the Lion lines up its pounce. Chronos guards the exit on this seed.
 
 ## Choose a hero
 
 **Settings → Graphics → Detailed** enables up to 8K base color on desktop. Light and mobile use up to 2K. The [hero texture guide](docs/art.md#hero-models-and-animation) covers both quality tiers and the animation system.
 
-Every course starts with a choice. Click or tap a portrait, or use the arrows or stick and confirm with Enter or gamepad A. The picker remembers your last hero. Each hero has six health, the same movement speed and dash, and a skill that recharges in six seconds.
+Every course starts with a choice. Click or tap a portrait, or use the arrows or stick and confirm with Enter or gamepad A. The picker remembers your last hero. Each hero has six health, the same base movement speed and a skill that recharges in six seconds.
 
 | Hero | Attack | Skill | Prism blessing |
 | --- | --- | --- | --- |
-| [Mage](docs/concepts/mage/README.md) | Moonbolt fires a magic bolt | [Nova](docs/gallery/sunfall/nova.jpg) damages nearby foes and clears hostile shots within sight | Bolts pierce enemies |
-| [Warrior](docs/concepts/warrior/README.md) | Cleave sweeps a 160° arc and clears incoming shots | [Aegis](docs/gallery/sunfall/aegis.jpg) blocks all damage for 1.6 seconds | Cleave sweeps a full circle |
-| [Archer](docs/concepts/archer/README.md) | Quickshot fires fast arrows | Volley spreads seven piercing arrows in a fan | Quickshot pierces enemies |
+| [Mage](docs/concepts/mage/README.md) | Moonbolt fires every 0.5 seconds | [Nova](docs/gallery/sunfall/nova.jpg) damages nearby foes and clears hostile shots within sight | Bolts pierce enemies |
+| [Warrior](docs/concepts/warrior/README.md) | Cleave reaches 4.1 units in a 160° arc and clears incoming shots | [Aegis](docs/gallery/sunfall/aegis.jpg) blocks all damage for 1.6 seconds | Cleave sweeps a full circle |
+| [Archer](docs/concepts/archer/README.md) | Quickshot fires an arrow every 0.45 seconds | Volley spreads seven piercing arrows in a fan | Quickshot pierces enemies |
 
-For any hero, choosing Windstep instead of Prism reduces dash recovery from 2.35 to 1.35 seconds. **Retry** keeps your hero and map and resets blessings and cooldowns. To try a different hero on the same map, choose **Change hero and restart** on pause or **Change hero** on results.
+Press **Space** to travel up to 4.75 units in your movement direction. If you stand still, you travel in the direction you face. Walls and locked gates block all three moves.
+
+- **Mage** · [Blink](docs/gallery/sunfall/blink.jpg) stuns visible foes within 3.5 units for 0.5 seconds as you teleport away. Catch at least one foe to leave a free Nova behind. It works even while your regular Nova is recharging.
+- **Warrior** · [Shield Charge](docs/gallery/sunfall/shield-charge.jpg) deals 1 damage to each enemy you cross and staggers them for 0.5 seconds. Follow up with Cleave while the blue **Staggered** meter drains.
+- **Archer** · Dash grants [Haste](docs/gallery/sunfall/haste.jpg) when it ends. Move and fire Quickshot 20% faster for 1 second.
+
+Windstep reduces the cooldown of all three moves from 2.35 to 1.35 seconds. **Retry** keeps your hero and map and resets blessings and cooldowns. To try a different hero on the same map, choose **Change hero and restart** on pause or **Change hero** on results.
 
 Local bests are separate by hero, exact map hash and rules version. Offline generated runs with the new encounters have their own best times. First Light has its own map and best, separate from generated seed 0. The weekly leaderboard is shared across heroes.
 
@@ -49,7 +57,7 @@ Local bests are separate by hero, exact map hash and rules version. Offline gene
 | Attack with aim assist | Hold F | Hold RT | Hold Attack |
 | Aim and attack | Hold left mouse | Right stick | Assisted |
 | Hero skill | Q | LT | Tap Nova, Aegis or Volley |
-| Dash | Space, left Shift or right mouse | A / south | Dash |
+| Blink / Shield Charge / Dash | Space, left Shift or right mouse | A / south | Blink / Charge / Dash |
 | Interact | E | X / west | Use |
 | Choose blessing | 1 or 2 | LB or RB | Tap the choice |
 | Camera zoom | Wheel or + and −, 0 resets | — | — |
@@ -75,9 +83,11 @@ In **First Light**, wait for the countdown, walk south to the center of the star
 
 ### Encounters in generated runs
 
-In **Random run** and **Enter seed**, the ten guardians have distinct attacks. Watch the name and filling bar above each guardian, then move clear of the marked floor. Sidestep the Lion and attack as it recovers. Save a dash to break the Dryad’s roots. Stop shooting when the Prism Guardian shows **Reflect**. See [all ten counters](docs/concepts/expansion/README.md#guardian-attacks).
+In **Random run** and **Enter seed**, guardians fight in mixed melee and ranged groups. Spotting you or taking a hit alerts their allies. A ranged ally can cover the doorway while a melee guardian closes in. Backing straight down the passage can put you in the next attack’s path.
 
-Every fourth hit you land deals one extra damage. The three diamonds below your skill show when the next hit will be critical. Mage and Archer aim assist locks on within 10 units. Manual shots can travel farther. These runs have separate best times. Weekly practice and ranked runs keep their original combat rules.
+When the warning appears, change direction. The Lion commits to its marked lane, so sidestep and strike as it recovers. Save a dash for the Colossus’s shockwave or to break the Dryad’s roots. Stop shooting when the Prism Guardian shows **Reflect**. When you respawn, a tip names the threat and suggests a counter. See [all ten counters](docs/concepts/expansion/README.md#guardian-attacks).
+
+Every fourth hit you land deals one extra damage. The three diamonds below your skill show when the next hit will be critical. Mage and Archer aim assist locks on within 10 units. Manual shots can travel farther. The tougher courses track fresh local bests and leave earlier records in storage. First Light, weekly practice and ranked runs keep their classic enemy behavior.
 
 Watch for gold or violet rings around objects. Use **E**, gamepad **X** or **Use** nearby. The blue pressure plate activates underfoot. The red dial gives you a short warning to step away. Dash through the barricade for a free dash reset. See the [full list of effects](docs/concepts/expansion/README.md#interactive-objects).
 

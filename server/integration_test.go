@@ -229,7 +229,7 @@ printf ' \n'
 	if err = json.Unmarshal(sample, &m); err != nil {
 		t.Fatal(err)
 	}
-	trace := func(ms int64) string {
+	trace := func(ms int64, extra ...race.Event) string {
 		finish := race.Finish{Elapsed: ms}
 		for _, g := range m.Gates {
 			for _, idx := range g.Switches {
@@ -237,6 +237,7 @@ printf ' \n'
 				finish.Events = append(finish.Events, race.Event{Kind: "switch", ID: strconv.Itoa(idx), At: at})
 			}
 		}
+		finish.Events = append(finish.Events, extra...)
 		finish.Events = append(finish.Events, race.Event{Kind: "exit", ID: "exit", At: ms})
 		body, err := json.Marshal(finish)
 		if err != nil {
@@ -275,6 +276,18 @@ printf ' \n'
 	}
 	complete(fern, 200000, 200000, 1)
 	complete(iris, 230000, 200000, 1)
+	// 215 s of play, 2 s of countdown and a 5 s respawn penalty. The
+	// receipt, retries and best score must all use the full 220 s.
+	respawn := f.attempt(sol, begin)
+	f.clock.Add(217000)
+	penalized := trace(220000, race.Event{Kind: "respawn", ID: "1", At: 175000})
+	for range 2 {
+		var ack struct{ BestMs int }
+		f.send("POST", respawn, sol, penalized, 200, &ack)
+		if ack.BestMs != 220000 {
+			t.Fatalf("penalized score: %d", ack.BestMs)
+		}
+	}
 	complete(sol, 220000, 220000, 3)
 
 	// Recreate both HTTP server and DB pool. No job or map file is needed.

@@ -6,9 +6,9 @@ The 10 enemies used a 25,000-quad target. The 34 objects used a 20,000-quad targ
 
 ## In the game
 
-Choose **Enter seed → 42**. Go around the central wall and take the west passage from the quay. The first fight is beside the chest. This seed contains the full collection. First Light keeps its original two enemies and the introductory blessing and seal. The generated weekly modes use the new models with the established weekly health and timing rules.
+Choose **Enter seed → 42**. Go around the central wall and take the west passage from the quay. The first fight pits you against a Lion, a Serpent and a Sentinel beside the chest. This seed contains the full collection. First Light keeps its original two enemies and the introductory blessing and seal. Weekly modes retain the original spawns, health and timing.
 
-![The Sunfang Lion’s pounce on seed 42](../../gallery/sunfall/three-game.jpg)
+![The Serpent’s venom blocks the Mage’s retreat during the Lion’s pounce](../../gallery/sunfall/guardian-pack.jpg)
 
 ## Enemies
 
@@ -36,12 +36,14 @@ These three enemies have 67-bone rigs. The prepared files use the individual Tri
 
 ## Guardian attacks
 
-In **Random run** and **Enter seed**, a guardian can follow you to your last visible position for 1.4 seconds. Ranged guardians circle or back away when you close in. Watch the bar above each foe for the attack name and timing. The marks on the floor show where the attack will land. Defeating a guardian cancels its active attack. The hourglass freezes attacks in progress.
+In **Random run** and **Enter seed**, each lone spawn gets two allies. Rooms with multiple spawns get one ally per spawn. Every group mixes melee and ranged threats. When one member sees you or takes a hit, the group moves toward that spot. Allies stagger their opening attacks and need a clear line of sight. A Serpent, Dryad or Tidecaller supporting a lone melee guardian can open from up to 16 units away. The extra enemies never include a Prism Guardian or Chronos.
+
+Guardians pursue your last visible position for up to two seconds. Ranged guardians circle or back away when you close in. Several guardians aim ahead of you as they begin an attack. The warning locks in that prediction. Change direction when the mark appears or put a pillar between you and the caster. Watch the bar above each foe for the attack name and timing. Defeating a guardian cancels its active ability. The hourglass freezes attacks in progress.
 
 | Guardian | Attack | How to respond |
 | --- | --- | --- |
 | Sunfang Lion | Pounce down a marked lane | Sidestep, then strike during its recovery. |
-| Eclipse Assassin | Ambush from behind you when space allows | Leave the purple circle. Wait for her to reappear before attacking. |
+| Eclipse Assassin | Ambush on your path, or behind you if you stop | Leave the purple circle. Wait for her to reappear before attacking. |
 | Marble Colossus | Expanding shockwave | Dash through the moving ring or block with Aegis. |
 | Celestial Serpent | Venom pool that lasts almost three seconds | Step out and stay clear. It can hit more than once. |
 | Gilded Scarab | One brood of up to two hatchlings | Catch the brood in Nova or Cleave. Each hatchling has one health. |
@@ -51,7 +53,7 @@ In **Random run** and **Enter seed**, a guardian can follow you to your last vis
 | Prism Guardian | Sweeping beam and a shield that reflects projectiles | Avoid the beam. Use Nova or Cleave, or wait for **Reflect** to disappear before firing. |
 | Chronos, Keeper of the Sun | Time rift that slows you before a solar flare | Dash out of the golden clock before it erupts. |
 
-Chronos has five health and takes the last melee position on the main route. You can still reach the exit by activating the seals and running past him.
+Chronos has ten health and takes the last melee position on the main route. You can still reach the exit by activating the seals and running past him.
 
 ## Interactive objects
 

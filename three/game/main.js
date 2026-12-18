@@ -49,6 +49,13 @@ function select(course,mode){
 function say(message){s.tip=message;tipLife=2.2;}
 function effect(cue,pos){
   const t=s.trial;
+  if(cue==='respawn'){
+    s.tip='';
+    s.flash=0;
+    renderer.event('upgrade',pos);
+    ui.event(cue,pos);
+    return;
+  }
   if(t.reward)say(t.reward);
   if(cue==='hint')return;
   sound.play(cue);
@@ -56,7 +63,7 @@ function effect(cue,pos){
   ui.event(cue,pos);
   if(cue==='hurt')s.flash=t.advanced?.13:.25;
   if(cue==='switch')say(t.switches===t.total?'All seals lit · Return to the portal':'Seal lit · '+t.switches+' of '+t.total);
-  if(cue==='upgrade'&&!t.reward)say(t.swift?'Windstep · Faster dash':t.pierce?'Prism · '+t.hero.prism:'Vitality restored');
+  if(cue==='upgrade'&&!t.reward)say(t.swift?'Windstep · '+t.hero.dashName+' every 1.35s':t.pierce?'Prism · '+t.hero.prism:'Vitality restored');
 }
 function impact(...args){
   renderer.impact(...args);
@@ -73,7 +80,7 @@ async function begin(intro=false){
   const t=s.trial=new Trial(catalog,map,s.hero,isWeekly());
   t.effect=effect;t.impact=impact;
   const hash=isWeekly()?weekly.hash:await mapHash(map);
-  recordKey=t.hero.bestKey(t.advanced?map.rules+'.court2':map.rules,hash);
+  recordKey=t.hero.bestKey(t.advanced?map.rules+'.court4':map.rules,hash);
   s.bestMs=read(recordKey,0);
   s.project=renderer.project;
   await renderer.start(t,settings.light,p=>{s.progress=p;});
@@ -102,13 +109,13 @@ function resume(){
   page(paused);
 }
 function finish(t){
-  if(t.won && (!s.bestMs||t.ms<s.bestMs)){
+  if(!s.bestMs||t.ms<s.bestMs){
     s.best=true;
     s.bestMs=t.ms;
     save(recordKey,t.ms);
   }
   page('result');
-  if(t.won && s.mode==='ranked')action('submit');
+  if(s.mode==='ranked')action('submit');
 }
 
 async function run(id,v){

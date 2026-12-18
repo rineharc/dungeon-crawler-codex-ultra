@@ -1,4 +1,5 @@
-import { roomAt } from './trial.js';
+import { roomAt, Trial } from './trial.js';
+import { staggerDuration } from './guardians.js';
 import { icon, esc, clock, modes } from './uiArt.js';
 
 const sealNames=['Sun','Twin','Star','Moon'];
@@ -27,7 +28,7 @@ function tutorial(hero,touch){
     <div class="lesson-steps">
       <b id="moved">${icon('check')}Move <kbd>${touch?'Stick':'WASD'}</kbd></b>
       <b id="fired">${icon('check')}Attack <kbd>${touch?'Hold':'F'}</kbd></b>
-      <b id="dashed">${icon('check')}Dash <kbd>${touch?'Tap':'Space'}</kbd></b>
+      <b id="dashed">${icon('check')}${hero.dashName} <kbd>${touch?'Tap':'Space'}</kbd></b>
     </div>
   </section>
   <button class="skip hud-btn" data-action="skip">Skip ${touch?'':' · Enter'}${icon('next')}</button>
@@ -37,7 +38,7 @@ function status(t) {
   const hp=Array.from({length:t.maxHealth},()=>'<i></i>').join('');
   return `<section class="vitals frame" style="--hero:#${t.hero.color}">
     <div class="lives">${hp}<span id="hp"></span></div>
-    <div class="cooldown">${icon('dash')}Dash <i><b id="dash-meter"></b></i><span id="dash-ready"></span></div>
+    <div class="cooldown">${icon('dash')}${t.hero.dashName} <i><b id="dash-meter"></b></i><span id="dash-ready"></span></div>
     <div class="cooldown ability">${icon('skill')}${t.hero.skill} <i><b id="skill-meter"></b></i><span id="skill-ready"></span></div>
     ${t.advanced?'<div id="crit"><i></i><i></i><i></i><span></span></div>':''}
     <div id="buffs"></div>
@@ -61,7 +62,7 @@ function blessing(t) {
   return `<div id="blessing" hidden>
     <section><div class="overline">One per run · Time continues</div><h1>Choose a blessing</h1>
       <div class="pair">
-        <button class="choice boon" data-action="bless" data-val="fast">${icon('dash')}<b><kbd>1</kbd> Windstep</b><span>Dash every 1.35 seconds</span></button>
+        <button class="choice boon" data-action="bless" data-val="fast">${icon('dash')}<b><kbd>1</kbd> Windstep</b><span>${t.hero.dashName} every 1.35 seconds</span></button>
         <button class="choice boon" data-action="bless" data-val="prism">${icon('skill')}<b><kbd>2</kbd> Prism</b><span>${esc(t.hero.prism)}</span></button>
       </div>
     </section>
@@ -70,7 +71,8 @@ function blessing(t) {
 function game(t,s) {
   const hero=t.hero;
   return status(t)+`
-    <section class="timer frame"><span class="overline">${modes[s.mode]}</span><b id="time"></b>
+    <section class="timer frame"><span id="mode" class="overline">${modes[s.mode]}</span>
+      <span id="respawn" class="overline" role="status" hidden></span><b id="time"></b>
       ${s.mode==='ranked'?'<span class="practice">Pausing switches to practice</span>':''}
     </section>
     <section class="progress frame">
@@ -80,7 +82,7 @@ function game(t,s) {
     </section>
     <div class="bindings">
       <span><kbd>WASD</kbd>Move</span><span><kbd>F</kbd>${hero.attack}</span>
-      <span><kbd>Q</kbd>${hero.skill}</span><span><kbd>Space</kbd>Dash</span><span><kbd>E</kbd>Use</span>
+      <span><kbd>Q</kbd>${hero.skill}</span><span><kbd>Space</kbd>${hero.dashName}</span><span><kbd>E</kbd>Use</span>
       <span><kbd>Tab</kbd>Map</span><span><kbd>Esc</kbd>Pause</span>
     </div>
     <div id="tip" class="tip" hidden></div>
@@ -97,7 +99,7 @@ function setup(t,s) {
       <div id="stick" data-pad="move"><i></i></div>
       <button data-pad="fire">${icon(t.hero.model)}Attack</button>
       <button data-pad="skill">${icon('skill')}<span>${t.hero.skill}</span></button>
-      <button data-pad="dash">${icon('dash')}<span>Dash</span></button>
+      <button data-pad="dash">${icon('dash')}<span>${t.hero.dashName}</span></button>
       <button data-pad="interact">Use</button>
     </div>
   </div>`;
@@ -161,13 +163,32 @@ function makeMap(content,t) {
   };
 }
 
+function defeatHint({defeatedBy:foe,hero}) {
+  const counters=[
+    foe?.ranged?'Sidestep the bolt when the arrows appear.':'Step outside the red ring before the strike.',
+    'Sidestep the pounce, then strike as the lion recovers.',
+    'Change direction when the purple circle appears.',
+    hero.dashName+' through the expanding shockwave.',
+    'Leave the venom pool and stay clear until it fades.',
+    foe?.minion?'One hit kills a hatchling. Strike before it bites.':'Step outside the red ring to dodge the bite.',
+    'Move off the marked spot before she lands.',
+    'Dodge the roots or use '+hero.dashName+' to break free.',
+    hero.dashName+' through the crest of the wave.',
+    hero.model==='warrior'?'Charge through the beam and close in to Cleave.':'Dodge the beam. Stop firing during Reflect.',
+    hero.dashName+' out of the golden clock before it erupts.'
+  ];
+  const name=foe?.minion?'a scarab hatchling':foe?.name;
+  return foe?name+' · '+counters[foe.model]:'Floor trap · Step off the dial when it glows red.';
+}
+
 function hint(t,s) {
   const use=s.settings.touch?'Use':'E / X';
   if(t.near>=0)
     return use+(t.map.markers[t.near].kind==='upgrade'?' · Choose blessing':' · Light seal');
   const item=t.nearby;
-  if(item && (!s.tip||item.id===14))return (item.manual?use+' · ':'')+item.hint;
+  if(item && (!s.tip||item.id===14))return (item.manual?use+' · ':'')+item.hint(t.hero.dashName);
   if(s.tip)return s.tip;
+  if(t.advanced && t.lastRespawn && t.ms-t.lastRespawn.atMs<4000)return defeatHint(t);
   if(s.mode==='lesson' && s.page==='play' && !t.switches){
     if(t.player.y<17 && t.player.x<12)return 'Go north to find the Sun gate';
     if(t.player.x>14)return 'Find the Sun seal, then press '+use;
@@ -190,9 +211,10 @@ function updateVitals(ref,t,s) {
     text(ref.crit.lastElementChild,t.focus===3?'Next hit critical':'Critical in '+(4-t.focus)+' hits');
     ref.crit.classList.toggle('critical',t.focus===3);
   }
-  const status=[t.upgraded?(t.swift?'Windstep':'Prism'):'',t.stasis>0?'Stasis '+ready(t.stasis):'',t.ward>0?'Ward '+ready(t.ward):''];
+  const status=[t.upgraded?(t.swift?'Windstep':'Prism'):'',t.haste>0?'Haste +20% '+ready(t.haste):'',
+    t.stasis>0?'Stasis '+ready(t.stasis):'',t.ward>0?'Ward '+ready(t.ward):''];
   text(ref.buffs,status.filter(Boolean).join(' · '));
-  const c=t.rooted>0?t.recharge<=0?'Rooted · Dash to escape':'Rooted '+ready(t.rooted):
+  const c=t.rooted>0?t.recharge<=0?'Rooted · '+t.hero.dashName+' to escape':'Rooted '+ready(t.rooted):
     t.slow>0?'Slowed · Leave the rift':'';
   hide(ref.condition,!c);
   text(ref.condition,c);
@@ -207,6 +229,9 @@ function worldLabels(layer) {
   const topPanels=layer.parentElement.querySelectorAll('.timer,.vitals,.progress,.minimap,.lesson,.skip');
   let panels=[],width=0,height=0,margin=0;
   let count=0;
+  function position(el,p) {
+    el.style.transform=`translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0) translate(-50%,-100%)`;
+  }
   function place(p,kind,markup=''){
     if(count===pool.length){
       const label=document.createElement('div');
@@ -221,7 +246,7 @@ function worldLabels(layer) {
       el.removeAttribute('style');
       el.innerHTML=markup;
     }
-    el.style.transform=`translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0) translate(-50%,-100%)`;
+    if(p)position(el,p);
     return el;
   }
   function world(p,h,project){
@@ -254,21 +279,31 @@ function worldLabels(layer) {
     const h=heights[e.model] || (e.ranged?(e.wind>0?4.02:3.7):3.28);
     const p=world(e.pos,(e.minion?1.03:h)+e.lift,project);
     if(!p)return;
-    if(!t.advanced && e.wind<=0){
+    if(!t.advanced && e.wind<=0 && !e.stagger){
       const dots=place(p,'diamonds');
       text(dots,'◆'.repeat(e.hp));
       return;
     }
-    const el=place(p,'guardian','<span><b></b><i></i></span><div><i></i></div>');
+    const el=place(null,'guardian','<span><b></b><i></i></span><div><i></i></div>');
     const name=el.firstElementChild;
-    hide(name,!(e.shield||e.wind>0));
-    bars.push({p,w:margin*(name.hidden?3:4.4),h:margin*(name.hidden?.8:3.35)});
+    hide(name,!(e.stagger||e.shield||e.wind>0));
+    const span=e.minion?2:e.model===10?6:4;
+    const bar={el,p,w:margin*(name.hidden?span/2:3.85),h:margin*(name.hidden?.8:3.05)};
+    // Keep the stun or stagger label above the hero when silhouettes overlap.
+    if(e.stagger){
+      const head=project(t.player.x,t.player.y,3.4);
+      const feet=project(t.player.x,t.player.y,0);
+      if(Math.abs(p.x-head.x)<bar.w+(feet.y-head.y)*.26 && p.y-bar.h<feet.y)
+        p.y=Math.min(p.y,head.y);
+    }
+    bars.push(bar);
     const type=e.minion||e.summoned?'Bite':!e.model&&e.ranged?'Bolt':attacks[e.model];
-    text(name.firstElementChild,e.shield?'Reflect':type);
-    name.lastElementChild.style.transform='scaleX('+meter(1-e.wind/e.delay)+')';
-    name.style.color=e.shield?'#eacaff':'#ffdb93';
+    text(name.firstElementChild,e.stagger?(t.hero.model==='mage'?'Stunned':'Staggered'):e.shield?'Reflect':type);
+    const progress=e.stagger ? e.stagger/staggerDuration : 1-e.wind/e.delay;
+    name.lastElementChild.style.transform='scaleX('+meter(progress)+')';
+    name.style.color=e.stagger?'#9eefff':e.shield?'#eacaff':'#ffdb93';
     el.style.setProperty('--units',Math.max(e.hp,e.maxHp));
-    el.style.setProperty('--span',e.minion?'2em':e.model===10?'6em':'4em');
+    el.style.setProperty('--span',span+'em');
     const life=el.lastElementChild.firstElementChild;
     life.style.transform='scaleX('+(e.hp/e.maxHp)+')';
     life.style.backgroundColor=e.shield?'#db95ff':e.hurt>.06?'#fff1ae':'#ff795b';
@@ -288,6 +323,18 @@ function worldLabels(layer) {
       badge(p,g>=0?sealNames[g]+' · Seal':signs[m.kind],g>=0?seals[g]:'#fff1d1');
     });
     for(const e of t.foes)enemy(e,t,project);
+    // Stack crossing health bars above the frontmost attack warning. Use
+    // the same projected bounds for damage numbers, without measuring DOM.
+    if(bars.length>1)bars.sort((a,b)=>b.p.y-a.p.y);
+    for(let i=0;i<bars.length;i++){
+      const {p,w,h,el}=bars[i];
+      for(let j=0;j<i;j++){
+        const bar=bars[j];
+        if(Math.abs(p.x-bar.p.x)<w+bar.w && bar.p.y-bar.h>=h)
+          p.y=Math.min(p.y,bar.p.y-bar.h);
+      }
+      position(el,p);
+    }
     for(const n of numbers){
       const age=(now-n.time)/(n.crit?840:630);
       if(age>=1)continue;
@@ -323,6 +370,7 @@ export function createHud(content) {
     numbers.push(number);
   };
   function event(cue,pos) {
+    if(cue==='respawn')numbers.length=0;
     if(trial?.advanced && pos && (cue==='hurt'||cue==='fall'))
       add({pos,height:2.65,crit:false,color:'#ff9074',label:'−1',dir:0});
   }
@@ -363,7 +411,7 @@ export function createHud(content) {
     while(numbers.length && now-numbers[0].time>=840)numbers.shift();
     if(!map&&!offer)drawLabels(t,s.project,numbers,now);
     if(touch){
-      text(ref.dash,ready(t.recharge)||'Dash');
+      text(ref.dash,ready(t.recharge)||t.hero.dashName);
       text(ref.skill,ready(t.skillRecharge)||t.hero.skill);
     }
     if(intro){
@@ -371,7 +419,15 @@ export function createHud(content) {
       ref.fired.classList.toggle('done',!!s.introFire);
       ref.dashed.classList.toggle('done',!!s.introDash);
     }else{
-      text(ref.time,clock(s.timeMs??t.ms));
+      text(ref.time,clock(t.ms));
+      const back=t.lastRespawn && t.ms-t.lastRespawn.atMs<3000;
+      hide(ref.mode,!!back);
+      hide(ref.respawn,!back);
+      if(back){
+        const id=t.lastRespawn.id;
+        const place=id==='start'?'Start':sealNames[id]+' gate';
+        text(ref.respawn,place+' · +'+Trial.deathPenaltyMs/1000+'s');
+      }
       updateVitals(ref,t,s);
       const tip=hint(t,s);
       text(ref.tip,tip||'');

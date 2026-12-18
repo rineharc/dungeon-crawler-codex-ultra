@@ -20,6 +20,15 @@ export function geometry(g,buffer) {
   return mesh;
 }
 
+// Cut a soft-edged window through foreground stone and textured scenery.
+// Keep the paving intact so the player can read attack lanes underfoot.
+const revealHero=`
+  if(delta.z>.16 && vStage.y>.18){
+    vec2 q=(mat3(viewMatrix)*delta).xy/vec2(1.18,1.52);
+    if(smoothstep(.5,1.2,dot(q,q)) < fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))))discard;
+  }
+`;
+
 // Blend world-space stone grain with the baked slab tint, vertex occlusion
 // and enamel palette. Three supplies skinning, light visibility and PCF.
 export function courtMaterial(part,tex,focus) {
@@ -43,10 +52,7 @@ export function courtMaterial(part,tex,focus) {
       vec4 finish=texture2D(shine,vPaint);
       vec3 delta=vStage-focus;
       ${stone?`
-        if(delta.z>.16 && vStage.y>.18){
-          vec2 q=(mat3(viewMatrix)*delta).xy/vec2(1.18,1.52);
-          if(smoothstep(.5,1.2,dot(q,q)) < fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))))discard;
-        }
+        ${revealHero}
         vec2 local=${floor?'vThread':'(w.xz+vec2(.38,.86)*w.y)*.33'};
         float g=texture2D(grain,local).g-.51;
         float wash=texture2D(grain,(w.xz+vec2(.31,.7)*w.y)*.036).g-.51;
@@ -80,7 +86,7 @@ export function courtMaterial(part,tex,focus) {
   return m;
 }
 
-export function pbr(part,tex,actor) {
+export function pbr(part,tex,actor,focus) {
   const enemy=actor==='warden'||actor?.startsWith('foe');
   const key=part.key, metal=tex[key+'-metal'];
   const m=new T.MeshStandardMaterial({
@@ -89,7 +95,18 @@ export function pbr(part,tex,actor) {
     color:enemy?new T.Color(1.72,1.53,1.39):
       actor==='mage'?new T.Color(1.77,1.59,1.42):actor?new T.Color(1.68,1.54,1.36):new T.Color(1,1,1)
   });
-  if(enemy){
+  if(!actor){
+    m.onBeforeCompile=s=>{
+      s.uniforms.focus={value:focus};
+      s.vertexShader='varying vec3 vStage;\n'+s.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        vStage=(modelMatrix*vec4(transformed,1.)).xyz;`);
+      s.fragmentShader='varying vec3 vStage; uniform vec3 focus;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
+        #include <clipping_planes_fragment>
+        vec3 delta=vStage-focus;
+        ${revealHero}`);
+    };
+  }else if(enemy){
     const burn={value:0};
     m.userData.burn=burn;
     m.onBeforeCompile=s=>{
